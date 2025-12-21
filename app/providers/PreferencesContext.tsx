@@ -13,6 +13,9 @@ interface AgeRatings {
 interface TtsPreferences {
   apiBaseUrl: string;
   enabled: boolean;
+  provider: 'web' | 'kokotts';
+  voice: string;
+  speed: number;
 }
 
 interface ContentFilters {
@@ -75,7 +78,10 @@ const defaultPreferences: UserPreferences = {
   },
   tts: {
     apiBaseUrl: 'http://localhost:8880',
-    enabled: true
+    enabled: true,
+    provider: 'web',
+    voice: '',
+    speed: 1,
   }
 };
 
