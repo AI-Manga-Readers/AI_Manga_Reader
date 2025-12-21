@@ -302,7 +302,7 @@ const TextToSpeech = ({ text, handleUpload, page, ready, layout = "horizontal", 
                   })}
                 >
                   <option value="web">Web Speech (Browser)</option>
-                  <option value="kokotts">Kokotts (Local)</option>
+                  <option value="kokotts">Kokotts (FastApi)</option>
                 </select>
 
                 <label className={`tracking-wider text-xs sm:text-sm block mb-1 ${isDark ? "text-white" : "text-gray-700"
