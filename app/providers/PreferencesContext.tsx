@@ -10,6 +10,11 @@ interface AgeRatings {
   '18++': boolean;
 }
 
+interface TtsPreferences {
+  apiBaseUrl: string;
+  enabled: boolean;
+}
+
 interface ContentFilters {
   hideAdult: boolean;
   blurAdult: boolean;
@@ -35,6 +40,7 @@ interface UserPreferences {
   contentFilters: ContentFilters;
   reading: ReadingPreferences;
   display: DisplayPreferences;
+  tts: TtsPreferences;
 }
 
 interface PreferencesContextType {
@@ -66,6 +72,10 @@ const defaultPreferences: UserPreferences = {
     showCoverArt: true,
     compactView: false,
     showProgress: true
+  },
+  tts: {
+    apiBaseUrl: 'http://localhost:8880',
+    enabled: true
   }
 };
 

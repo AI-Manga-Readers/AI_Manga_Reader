@@ -1,29 +1,43 @@
 "use client";
 
 import { AudioLines, Settings, Square } from "lucide-react";
-import { useCallback, useState, useEffect } from "react";
+import { useCallback, useState, useEffect, useRef } from "react";
+import { usePreferences } from "@/app/providers/PreferencesContext";
 
 const TextToSpeech = ({ text, handleUpload, page, ready, layout = "horizontal", isDark = true }) => {
+  const { preferences } = usePreferences();
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [voices, setVoices] = useState([]);
+  const [webVoices, setWebVoices] = useState([]);
+  const [apiVoices, setApiVoices] = useState([]);
   const [selectedVoice, setSelectedVoice] = useState(null);
   const [rate, setRate] = useState(1);
   const [showControls, setShowControls] = useState(false);
+  const [ttsProvider, setTtsProvider] = useState("web"); // 'web' | 'kokotts'
+  const audioRef = useRef(null);
 
   useEffect(() => {
-    const loadVoices = () => {
+    audioRef.current = new Audio();
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.src = "";
+      }
+    };
+  }, []);
+
+  // Fetch Web Voices
+  useEffect(() => {
+    const loadWebVoices = () => {
       const availableVoices = window.speechSynthesis
         .getVoices()
         .filter((voice) => voice.lang.includes("en"));
-      if (availableVoices.length) {
-        setVoices(availableVoices);
-        setSelectedVoice(availableVoices[0]);
-      }
+      setWebVoices(availableVoices);
     };
 
-    loadVoices();
+    loadWebVoices();
     if (window.speechSynthesis.onvoiceschanged !== undefined) {
-      window.speechSynthesis.onvoiceschanged = loadVoices;
+      window.speechSynthesis.onvoiceschanged = loadWebVoices;
     }
 
     return () => {
@@ -31,31 +45,98 @@ const TextToSpeech = ({ text, handleUpload, page, ready, layout = "horizontal", 
     };
   }, []);
 
-  const handleSpeak = useCallback(() => {
+  // Fetch API Voices
+  useEffect(() => {
+    const fetchApiVoices = async () => {
+      if (!preferences.tts?.apiBaseUrl) return;
+      try {
+        const res = await fetch(`${preferences.tts.apiBaseUrl}/v1/audio/voices`);
+        if (res.ok) {
+          const data = await res.json();
+          // Map string array to objects
+          const cv = data.voices.map(v => ({ name: v, lang: 'en-US' }));
+          setApiVoices(cv);
+        }
+      } catch (err) {
+        console.error("Failed to fetch Kokotts voices", err);
+      }
+    };
+    fetchApiVoices();
+  }, [preferences.tts?.apiBaseUrl]);
+
+  // Update Display Voices based on Provider
+  useEffect(() => {
+    if (ttsProvider === 'web') {
+      setVoices(webVoices);
+      if (webVoices.length && !selectedVoice) setSelectedVoice(webVoices[0]);
+    } else {
+      setVoices(apiVoices);
+      if (apiVoices.length) setSelectedVoice(apiVoices[0]);
+    }
+  }, [ttsProvider, webVoices, apiVoices]);
+
+  const handleSpeak = useCallback(async () => {
     if (!text?.trim()) {
       return window.toast
         ? window.toast.error("No text to speak")
         : alert("No text to speak");
     }
 
-    const synth = window.speechSynthesis;
-    const utterance = new SpeechSynthesisUtterance(text);
+    if (ttsProvider === 'web') {
+      const synth = window.speechSynthesis;
+      const utterance = new SpeechSynthesisUtterance(text);
 
-    if (selectedVoice) utterance.voice = selectedVoice;
-    utterance.lang = "en-US";
-    utterance.rate = rate;
-    utterance.pitch = 1;
+      if (selectedVoice) utterance.voice = selectedVoice;
+      utterance.lang = "en-US";
+      utterance.rate = rate;
+      utterance.pitch = 1;
 
-    utterance.onstart = () => setIsSpeaking(true);
-    utterance.onend = () => setIsSpeaking(false);
+      utterance.onstart = () => setIsSpeaking(true);
+      utterance.onend = () => setIsSpeaking(false);
 
-    synth.cancel();
-    synth.speak(utterance);
-  }, [text, selectedVoice, rate]);
+      synth.cancel();
+      synth.speak(utterance);
+    } else {
+      // Kokotts API
+      try {
+        setIsSpeaking(true);
+        const response = await fetch(`${preferences.tts?.apiBaseUrl || 'http://localhost:8880'}/v1/audio/speech`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: "kokoro", // Default model
+            input: text,
+            voice: selectedVoice?.name || "af_heart",
+            speed: rate,
+            response_format: "mp3",
+          }),
+        });
+
+        if (!response.ok) throw new Error("TTS generation failed");
+
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+
+        if (audioRef.current) {
+          audioRef.current.src = url;
+          audioRef.current.play();
+          audioRef.current.onended = () => setIsSpeaking(false);
+        }
+      } catch (error) {
+        console.error(error);
+        setIsSpeaking(false);
+        alert("Failed to play audio from Kokotts API");
+      }
+    }
+  }, [text, selectedVoice, rate, ttsProvider, preferences.tts]);
 
   const handleStop = useCallback(() => {
     try {
       window.speechSynthesis.cancel();
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+      }
     } catch (error) {
       console.error(error);
     } finally {
@@ -196,6 +277,21 @@ const TextToSpeech = ({ text, handleUpload, page, ready, layout = "horizontal", 
               onClick={(e) => e.stopPropagation()}
             >
               <div className="tracking-wider mb-3">
+                <label className={`tracking-wider text-xs sm:text-sm block mb-1 ${isDark ? "text-white" : "text-gray-700"}`}>
+                  Provider
+                </label>
+                <select
+                  className={`tracking-wider w-full rounded p-1 sm:p-2 border focus:outline-none text-xs mb-2 ${isDark
+                    ? "bg-[#2f0a6e] text-white border-violet-400 focus:border-violet-300"
+                    : "bg-white text-gray-700 border-purple-300 focus:border-purple-500"
+                    }`}
+                  value={ttsProvider}
+                  onChange={(e) => setTtsProvider(e.target.value)}
+                >
+                  <option value="web">Web Speech (Browser)</option>
+                  <option value="kokotts">Kokotts (Local)</option>
+                </select>
+
                 <label className={`tracking-wider text-xs sm:text-sm block mb-1 ${isDark ? "text-white" : "text-gray-700"
                   }`}>
                   Voice

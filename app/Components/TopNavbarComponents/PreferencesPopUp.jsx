@@ -12,6 +12,7 @@ import {
   Circle,
   Settings,
   Clapperboard,
+  Mic,
 } from "lucide-react";
 import { langFullNames } from "@/app/constants/Flags";
 import StableFlag from "../StableFlag";
@@ -90,6 +91,17 @@ export default function PreferencesModal({ isOpen = true, onClose = () => { }, i
     }));
   }, []);
 
+  const handleTtsUrlChange = useCallback((e) => {
+    const url = e.target.value;
+    setDraft(prev => ({
+      ...prev,
+      tts: {
+        ...prev.tts,
+        apiBaseUrl: url
+      }
+    }));
+  }, []);
+
   const handleSave = useCallback(() => {
     if (!draft.languages || draft.languages.length === 0) {
       alert("Please select at least one language.");
@@ -129,7 +141,7 @@ export default function PreferencesModal({ isOpen = true, onClose = () => { }, i
         <div className={`flex items-center justify-between p-4 sm:p-6 border-b ${isDark ? "bg-neutral-950/95 border-neutral-800" : "bg-white/95 border-gray-200"} backdrop-blur-sm`}>
           <div className="flex flex-row items-center gap-2 sm:gap-4">
             <span className={`${isDark ? 'p-2 sm:p-3.5 bg-purple-600/20' : 'p-2 bg-purple-100'} rounded-full`}>
-              <Settings className="w-6 h-6 sm:w-7 sm:h-7"/>
+              <Settings className="w-6 h-6 sm:w-7 sm:h-7" />
             </span>
             <div>
               <h2 className={`text-lg sm:text-xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>Reading Preferences</h2>
@@ -319,6 +331,38 @@ export default function PreferencesModal({ isOpen = true, onClose = () => { }, i
                     </div>
                   );
                 })}
+              </div>
+            </div>
+
+            {/* TTS Settings */}
+            <div className="space-y-3 sm:space-y-4">
+              <div className="flex items-center gap-2 sm:gap-3">
+                <div className={`${isDark ? 'p-2 sm:p-3 bg-pink-600/20 rounded-full' : 'p-2 bg-pink-100 rounded-full'}`}>
+                  <Mic className={`${isDark ? 'w-4 h-4 sm:w-5 sm:h-5 text-pink-400' : 'w-4 h-4 sm:w-5 sm:h-5 text-pink-600'}`} />
+                </div>
+                <div>
+                  <h3 className={`font-semibold text-sm sm:text-base ${isDark ? 'text-white' : 'text-gray-900'}`}>Text-to-Speech</h3>
+                  <p className={`text-xs ${isDark ? "text-neutral-400" : "text-gray-600"}`}>Configure voice settings</p>
+                </div>
+              </div>
+              <div className={`${isDark ? 'bg-neutral-800/30 border-neutral-700' : 'bg-white border-gray-200'} p-3 sm:p-4 rounded-xl border space-y-3`}>
+                <div className="space-y-2">
+                  <label className={`text-xs sm:text-sm font-medium ${isDark ? 'text-neutral-300' : 'text-gray-700'}`}>
+                    Kokotts API URL
+                  </label>
+                  <input
+                    type="url"
+                    value={draft.tts?.apiBaseUrl || 'http://localhost:8880'}
+                    onChange={handleTtsUrlChange}
+                    placeholder="http://localhost:8880"
+                    className={`w-full px-3 py-2 rounded-lg text-xs sm:text-sm border transition-all duration-200 focus:outline-none focus:ring-2 ${isDark
+                      ? 'bg-neutral-900 border-neutral-700 text-white focus:ring-purple-500/50 focus:border-purple-500'
+                      : 'bg-gray-50 border-gray-300 text-gray-900 focus:ring-purple-500/30 focus:border-purple-500'}`}
+                  />
+                  <p className={`text-[10px] sm:text-xs ${isDark ? "text-neutral-500" : "text-gray-500"}`}>
+                    Local URL for Kokotts-fast/Kokoro TTS service
+                  </p>
+                </div>
               </div>
             </div>
           </div>
