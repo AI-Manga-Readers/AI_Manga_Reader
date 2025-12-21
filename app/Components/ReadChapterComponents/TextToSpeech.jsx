@@ -91,10 +91,11 @@ const TextToSpeech = ({ text, handleUpload, page, ready, layout = "horizontal", 
     }
 
     const selectedVoice = getSelectedVoice();
+    const textToSpeak = text.toLowerCase();
 
     if (ttsProvider === 'web') {
       const synth = window.speechSynthesis;
-      const utterance = new SpeechSynthesisUtterance(text);
+      const utterance = new SpeechSynthesisUtterance(textToSpeak);
 
       if (selectedVoice) utterance.voice = selectedVoice;
       utterance.lang = "en-US";
@@ -115,7 +116,7 @@ const TextToSpeech = ({ text, handleUpload, page, ready, layout = "horizontal", 
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             model: "kokoro", // Default model
-            input: text,
+            input: textToSpeak,
             voice: getSelectedVoice()?.name || "af_heart",
             speed: rate,
             response_format: "mp3",
