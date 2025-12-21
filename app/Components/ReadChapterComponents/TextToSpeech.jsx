@@ -1,29 +1,44 @@
 "use client";
 
 import { AudioLines, Settings, Square } from "lucide-react";
-import { useCallback, useState, useEffect } from "react";
+import { useCallback, useState, useEffect, useRef } from "react";
+import { usePreferences } from "@/app/providers/PreferencesContext";
 
 const TextToSpeech = ({ text, handleUpload, page, ready, layout = "horizontal", isDark = true }) => {
+  const { preferences, updatePreferences } = usePreferences();
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [voices, setVoices] = useState([]);
-  const [selectedVoice, setSelectedVoice] = useState(null);
-  const [rate, setRate] = useState(1);
+  const [webVoices, setWebVoices] = useState([]);
+  const [apiVoices, setApiVoices] = useState([]);
   const [showControls, setShowControls] = useState(false);
+  const audioRef = useRef(null);
+
+  // Derived state from preferences
+  const ttsProvider = (preferences.tts?.enabled && preferences.tts?.provider) || "web";
+  const rate = preferences.tts?.speed || 1;
 
   useEffect(() => {
-    const loadVoices = () => {
+    audioRef.current = new Audio();
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.src = "";
+      }
+    };
+  }, []);
+
+  // Fetch Web Voices
+  useEffect(() => {
+    const loadWebVoices = () => {
       const availableVoices = window.speechSynthesis
         .getVoices()
         .filter((voice) => voice.lang.includes("en"));
-      if (availableVoices.length) {
-        setVoices(availableVoices);
-        setSelectedVoice(availableVoices[0]);
-      }
+      setWebVoices(availableVoices);
     };
 
-    loadVoices();
+    loadWebVoices();
     if (window.speechSynthesis.onvoiceschanged !== undefined) {
-      window.speechSynthesis.onvoiceschanged = loadVoices;
+      window.speechSynthesis.onvoiceschanged = loadWebVoices;
     }
 
     return () => {
@@ -31,31 +46,108 @@ const TextToSpeech = ({ text, handleUpload, page, ready, layout = "horizontal", 
     };
   }, []);
 
-  const handleSpeak = useCallback(() => {
+  // Fetch API Voices
+  useEffect(() => {
+    const fetchApiVoices = async () => {
+      if (!preferences.tts?.apiBaseUrl) return;
+      try {
+        const res = await fetch(`${preferences.tts.apiBaseUrl}/v1/audio/voices`);
+        if (res.ok) {
+          const data = await res.json();
+          // Map string array to objects
+          const cv = data.voices.map(v => ({ name: v, lang: 'en-US' }));
+          setApiVoices(cv);
+        }
+      } catch (err) {
+        console.error("Failed to fetch Kokotts voices", err);
+      }
+    };
+    fetchApiVoices();
+  }, [preferences.tts?.apiBaseUrl]);
+
+  // Sync Display Voices and Selection
+  useEffect(() => {
+    let currentVoices = [];
+    if (ttsProvider === 'web') {
+      currentVoices = webVoices;
+    } else {
+      currentVoices = apiVoices;
+    }
+    setVoices(currentVoices);
+  }, [ttsProvider, webVoices, apiVoices]);
+
+  // Get current voice object based on preference string
+  const getSelectedVoice = useCallback(() => {
+    const voiceName = preferences.tts?.voice;
+    if (!voiceName) return voices[0] || null;
+    return voices.find(v => v.name === voiceName) || voices[0] || null;
+  }, [preferences.tts?.voice, voices]);
+
+  const handleSpeak = useCallback(async () => {
     if (!text?.trim()) {
       return window.toast
         ? window.toast.error("No text to speak")
         : alert("No text to speak");
     }
 
-    const synth = window.speechSynthesis;
-    const utterance = new SpeechSynthesisUtterance(text);
+    const selectedVoice = getSelectedVoice();
+    const textToSpeak = text.toLowerCase();
 
-    if (selectedVoice) utterance.voice = selectedVoice;
-    utterance.lang = "en-US";
-    utterance.rate = rate;
-    utterance.pitch = 1;
+    if (ttsProvider === 'web') {
+      const synth = window.speechSynthesis;
+      const utterance = new SpeechSynthesisUtterance(textToSpeak);
 
-    utterance.onstart = () => setIsSpeaking(true);
-    utterance.onend = () => setIsSpeaking(false);
+      if (selectedVoice) utterance.voice = selectedVoice;
+      utterance.lang = "en-US";
+      utterance.rate = rate;
+      utterance.pitch = 1;
 
-    synth.cancel();
-    synth.speak(utterance);
-  }, [text, selectedVoice, rate]);
+      utterance.onstart = () => setIsSpeaking(true);
+      utterance.onend = () => setIsSpeaking(false);
+
+      synth.cancel();
+      synth.speak(utterance);
+    } else {
+      // Kokotts API
+      try {
+        setIsSpeaking(true);
+        const response = await fetch(`${preferences.tts?.apiBaseUrl || 'http://localhost:8880'}/v1/audio/speech`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: "kokoro", // Default model
+            input: textToSpeak,
+            voice: getSelectedVoice()?.name || "af_heart",
+            speed: rate,
+            response_format: "mp3",
+          }),
+        });
+
+        if (!response.ok) throw new Error("TTS generation failed");
+
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+
+        if (audioRef.current) {
+          audioRef.current.src = url;
+          audioRef.current.play();
+          audioRef.current.onended = () => setIsSpeaking(false);
+        }
+      } catch (error) {
+        console.error(error);
+        setIsSpeaking(false);
+        alert("Failed to play audio from Kokotts API");
+      }
+    }
+  }, [text, getSelectedVoice, rate, ttsProvider, preferences.tts?.apiBaseUrl]);
 
   const handleStop = useCallback(() => {
     try {
       window.speechSynthesis.cancel();
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+      }
     } catch (error) {
       console.error(error);
     } finally {
@@ -189,13 +281,34 @@ const TextToSpeech = ({ text, handleUpload, page, ready, layout = "horizontal", 
           {/* Speech controls popover */}
           {showControls && (
             <div
-              className={`tracking-wider h-fit z-50 absolute right-10 md:right-10 -top-16 md:bottom-full mb-2 backdrop-blur-md rounded-lg p-3 sm:p-4 shadow-lg border w-32 sm:w-64 ${isDark
-                ? "bg-[#1a063e] bg-opacity-90 border-violet-500"
-                : "bg-purple-50 bg-opacity-90 border-purple-300"
+              className={`tracking-wider h-fit max-h-[60vh] overflow-y-auto z-50 absolute right-0 bottom-full mb-4 backdrop-blur-md rounded-lg p-3 sm:p-4 shadow-lg border w-48 sm:w-64 ${isDark
+                ? "bg-[#1a063e] bg-opacity-95 border-violet-500"
+                : "bg-purple-50 bg-opacity-95 border-purple-300"
                 }`}
               onClick={(e) => e.stopPropagation()}
             >
               <div className="tracking-wider mb-3">
+                {preferences.tts?.enabled && (
+                  <div className="mb-2">
+                    <label className={`tracking-wider text-xs sm:text-sm block mb-1 ${isDark ? "text-white" : "text-gray-700"}`}>
+                      Provider
+                    </label>
+                    <select
+                      className={`tracking-wider w-full rounded p-1 sm:p-2 border focus:outline-none text-xs ${isDark
+                        ? "bg-[#2f0a6e] text-white border-violet-400 focus:border-violet-300"
+                        : "bg-white text-gray-700 border-purple-300 focus:border-purple-500"
+                        }`}
+                      value={ttsProvider}
+                      onChange={(e) => updatePreferences({
+                        tts: { ...preferences.tts, provider: e.target.value }
+                      })}
+                    >
+                      <option value="web">Web Speech (Browser)</option>
+                      <option value="kokotts">Kokotts (FastApi)</option>
+                    </select>
+                  </div>
+                )}
+
                 <label className={`tracking-wider text-xs sm:text-sm block mb-1 ${isDark ? "text-white" : "text-gray-700"
                   }`}>
                   Voice
@@ -205,11 +318,10 @@ const TextToSpeech = ({ text, handleUpload, page, ready, layout = "horizontal", 
                     ? "bg-[#2f0a6e] text-white border-violet-400 focus:border-violet-300"
                     : "bg-white text-gray-700 border-purple-300 focus:border-purple-500"
                     }`}
-                  value={selectedVoice?.name ?? ""}
-                  onChange={(e) => {
-                    const voice = voices.find((v) => v.name === e.target.value);
-                    setSelectedVoice(voice);
-                  }}
+                  value={preferences.tts?.voice || ""}
+                  onChange={(e) => updatePreferences({
+                    tts: { ...preferences.tts, voice: e.target.value }
+                  })}
                 >
                   {voices.map((voice) => (
                     <option key={voice.name} value={voice.name}>
@@ -229,7 +341,9 @@ const TextToSpeech = ({ text, handleUpload, page, ready, layout = "horizontal", 
                   max="2"
                   step="0.1"
                   value={rate}
-                  onChange={(e) => setRate(parseFloat(e.target.value))}
+                  onChange={(e) => updatePreferences({
+                    tts: { ...preferences.tts, speed: parseFloat(e.target.value) }
+                  })}
                   className={`tracking-wider w-full ${isDark ? "accent-violet-500" : "accent-purple-500"
                     }`}
                 />
