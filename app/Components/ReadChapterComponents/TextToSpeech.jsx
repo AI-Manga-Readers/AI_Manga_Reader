@@ -281,9 +281,9 @@ const TextToSpeech = ({ text, handleUpload, page, ready, layout = "horizontal", 
           {/* Speech controls popover */}
           {showControls && (
             <div
-              className={`tracking-wider h-fit z-50 absolute right-10 md:right-10 -top-16 md:bottom-full mb-2 backdrop-blur-md rounded-lg p-3 sm:p-4 shadow-lg border w-32 sm:w-64 ${isDark
-                ? "bg-[#1a063e] bg-opacity-90 border-violet-500"
-                : "bg-purple-50 bg-opacity-90 border-purple-300"
+              className={`tracking-wider h-fit max-h-[60vh] overflow-y-auto z-50 absolute right-0 bottom-full mb-4 backdrop-blur-md rounded-lg p-3 sm:p-4 shadow-lg border w-48 sm:w-64 ${isDark
+                ? "bg-[#1a063e] bg-opacity-95 border-violet-500"
+                : "bg-purple-50 bg-opacity-95 border-purple-300"
                 }`}
               onClick={(e) => e.stopPropagation()}
             >
