@@ -14,7 +14,7 @@ const TextToSpeech = ({ text, handleUpload, page, ready, layout = "horizontal", 
   const audioRef = useRef(null);
 
   // Derived state from preferences
-  const ttsProvider = preferences.tts?.provider || "web";
+  const ttsProvider = (preferences.tts?.enabled && preferences.tts?.provider) || "web";
   const rate = preferences.tts?.speed || 1;
 
   useEffect(() => {
@@ -288,22 +288,26 @@ const TextToSpeech = ({ text, handleUpload, page, ready, layout = "horizontal", 
               onClick={(e) => e.stopPropagation()}
             >
               <div className="tracking-wider mb-3">
-                <label className={`tracking-wider text-xs sm:text-sm block mb-1 ${isDark ? "text-white" : "text-gray-700"}`}>
-                  Provider
-                </label>
-                <select
-                  className={`tracking-wider w-full rounded p-1 sm:p-2 border focus:outline-none text-xs mb-2 ${isDark
-                    ? "bg-[#2f0a6e] text-white border-violet-400 focus:border-violet-300"
-                    : "bg-white text-gray-700 border-purple-300 focus:border-purple-500"
-                    }`}
-                  value={ttsProvider}
-                  onChange={(e) => updatePreferences({
-                    tts: { ...preferences.tts, provider: e.target.value }
-                  })}
-                >
-                  <option value="web">Web Speech (Browser)</option>
-                  <option value="kokotts">Kokotts (FastApi)</option>
-                </select>
+                {preferences.tts?.enabled && (
+                  <div className="mb-2">
+                    <label className={`tracking-wider text-xs sm:text-sm block mb-1 ${isDark ? "text-white" : "text-gray-700"}`}>
+                      Provider
+                    </label>
+                    <select
+                      className={`tracking-wider w-full rounded p-1 sm:p-2 border focus:outline-none text-xs ${isDark
+                        ? "bg-[#2f0a6e] text-white border-violet-400 focus:border-violet-300"
+                        : "bg-white text-gray-700 border-purple-300 focus:border-purple-500"
+                        }`}
+                      value={ttsProvider}
+                      onChange={(e) => updatePreferences({
+                        tts: { ...preferences.tts, provider: e.target.value }
+                      })}
+                    >
+                      <option value="web">Web Speech (Browser)</option>
+                      <option value="kokotts">Kokotts (FastApi)</option>
+                    </select>
+                  </div>
+                )}
 
                 <label className={`tracking-wider text-xs sm:text-sm block mb-1 ${isDark ? "text-white" : "text-gray-700"
                   }`}>

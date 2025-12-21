@@ -102,6 +102,16 @@ export default function PreferencesModal({ isOpen = true, onClose = () => { }, i
     }));
   }, []);
 
+  const handleTtsEnabledToggle = useCallback(() => {
+    setDraft(prev => ({
+      ...prev,
+      tts: {
+        ...prev.tts,
+        enabled: !prev.tts?.enabled
+      }
+    }));
+  }, []);
+
   const handleSave = useCallback(() => {
     if (!draft.languages || draft.languages.length === 0) {
       alert("Please select at least one language.");
@@ -346,23 +356,41 @@ export default function PreferencesModal({ isOpen = true, onClose = () => { }, i
                 </div>
               </div>
               <div className={`${isDark ? 'bg-neutral-800/30 border-neutral-700' : 'bg-white border-gray-200'} p-3 sm:p-4 rounded-xl border space-y-3`}>
-                <div className="space-y-2">
-                  <label className={`text-xs sm:text-sm font-medium ${isDark ? 'text-neutral-300' : 'text-gray-700'}`}>
-                    Kokotts API URL
-                  </label>
-                  <input
-                    type="url"
-                    value={draft.tts?.apiBaseUrl || 'http://localhost:8880'}
-                    onChange={handleTtsUrlChange}
-                    placeholder="http://localhost:8880"
-                    className={`w-full px-3 py-2 rounded-lg text-xs sm:text-sm border transition-all duration-200 focus:outline-none focus:ring-2 ${isDark
-                      ? 'bg-neutral-900 border-neutral-700 text-white focus:ring-purple-500/50 focus:border-purple-500'
-                      : 'bg-gray-50 border-gray-300 text-gray-900 focus:ring-purple-500/30 focus:border-purple-500'}`}
-                  />
-                  <p className={`text-[10px] sm:text-xs ${isDark ? "text-neutral-500" : "text-gray-500"}`}>
-                    Local URL for Kokotts-fast/Kokoro TTS service
-                  </p>
+                {/* Enable Toggle */}
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className={`font-medium text-sm sm:text-base ${isDark ? 'text-white' : 'text-gray-900'}`}>Enable Kokoro Fast API</div>
+                    <div className={`text-xs ${isDark ? "text-neutral-400" : "text-gray-600"}`}>Use local high-quality TTS</div>
+                  </div>
+                  <button
+                    onClick={handleTtsEnabledToggle}
+                    className={`relative w-10 sm:w-12 h-5 sm:h-6 rounded-full transition-all duration-200 ${draft.tts?.enabled ? isDark ? "bg-purple-600" : "bg-purple-600" : isDark ? "bg-neutral-600" : "bg-gray-200"}`}
+                  >
+                    <div
+                      className={`absolute top-0.5 sm:top-1 w-3 sm:w-4 h-3 sm:h-4 bg-white rounded-full transition-all duration-200 ${draft.tts?.enabled ? 'left-6 sm:left-7' : 'left-1'}`}
+                    />
+                  </button>
                 </div>
+
+                {draft.tts?.enabled && (
+                  <div className="space-y-2 pt-2 border-t border-gray-100 dark:border-neutral-700">
+                    <label className={`text-xs sm:text-sm font-medium ${isDark ? 'text-neutral-300' : 'text-gray-700'}`}>
+                      Kokotts API URL
+                    </label>
+                    <input
+                      type="url"
+                      value={draft.tts?.apiBaseUrl || 'http://localhost:8880'}
+                      onChange={handleTtsUrlChange}
+                      placeholder="http://localhost:8880"
+                      className={`w-full px-3 py-2 rounded-lg text-xs sm:text-sm border transition-all duration-200 focus:outline-none focus:ring-2 ${isDark
+                        ? 'bg-neutral-900 border-neutral-700 text-white focus:ring-purple-500/50 focus:border-purple-500'
+                        : 'bg-gray-50 border-gray-300 text-gray-900 focus:ring-purple-500/30 focus:border-purple-500'}`}
+                    />
+                    <p className={`text-[10px] sm:text-xs ${isDark ? "text-neutral-500" : "text-gray-500"}`}>
+                      Local URL for Kokotts-fast/Kokoro TTS service
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
           </div>
