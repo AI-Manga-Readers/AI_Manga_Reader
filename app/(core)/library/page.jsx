@@ -12,7 +12,7 @@ import {
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useManga } from "../../providers/MangaContext";
-import Image from "next/image";
+import Image from "@/app/Components/MangaImage";
 import FilterPanel from "../../Components/LibraryComponents/FilterPanel";
 import LibraryLoading from "../../Components/LibraryComponents/LibraryLoading";
 import ReadingHistoryCard from "../../Components/LibraryComponents/ReadingHistoryCard";

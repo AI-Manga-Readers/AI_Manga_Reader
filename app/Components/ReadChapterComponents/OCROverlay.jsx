@@ -8,10 +8,6 @@ const OCROverlay = ({
   // layout = "vertical",
   isDark = true
 }) => {
-  console.log("=== OCR OVERLAY DEBUG ===");
-  console.log("imageElement:", imageElement);
-  console.log("fullOCRResult:", fullOCRResult);
-  console.log("translatedTexts:", translatedTexts);
 
   // Function to get the displayed text for an item
   const getDisplayText = useCallback((originalText) => {
@@ -38,7 +34,6 @@ const OCROverlay = ({
       // const displayWidth = rect.width;
       // const displayHeight = rect.height;
 
-      console.log("Natural dimensions:", { naturalWidth, naturalHeight });
       // console.log("Display dimensions:", { displayWidth, displayHeight });
 
       if (!naturalWidth || !naturalHeight
@@ -52,7 +47,6 @@ const OCROverlay = ({
       // const naturalAspect = naturalWidth / naturalHeight;
       // const displayAspect = displayWidth / displayHeight;
 
-      let actualDisplayWidth, actualDisplayHeight;
       let offsetX = 0, offsetY = 0;
 
       // if (naturalAspect > displayAspect) {
@@ -73,14 +67,6 @@ const OCROverlay = ({
       const scaleX = naturalWidth * 0.7 / naturalWidth;
       const scaleY = naturalHeight / naturalHeight;
 
-      console.log("Transform calculated:", {
-        scaleX,
-        scaleY,
-        offsetX,
-        offsetY,
-        actualDisplayWidth,
-        actualDisplayHeight
-      });
 
       return { scaleX, scaleY, offsetX, offsetY };
     } catch (error) {
@@ -91,7 +77,6 @@ const OCROverlay = ({
 
   // Don't render if no data
   if (!fullOCRResult || !Array.isArray(fullOCRResult) || fullOCRResult.length === 0) {
-    console.log("No OCR results to display");
     return null;
   }
 
@@ -138,12 +123,6 @@ const OCROverlay = ({
           const displayText = getDisplayText(item.text);
 
           if (i === 0) {
-            console.log(`Item ${i} transform:`, {
-              ocrCoords: { x: x1, y: y1, w: bboxWidth, h: bboxHeight },
-              displayCoords: { x: displayX, y: displayY, w: displayWidth, h: displayHeight },
-              fontSize,
-              text: item.text.substring(0, 30)
-            });
           }
 
           return (

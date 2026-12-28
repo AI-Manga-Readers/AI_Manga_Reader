@@ -7,14 +7,3 @@ declare module "easyocr-js" {
     close(): Promise<string>;
   }
 }
-
-
-
-declare module "gtts" {
-  class gtts {
-    constructor(text: string, lang?: string);
-    save(filepath: string, callback: (err?: Error) => void): void;
-    stream(): any;
-  }
-  export = gtts;
-}

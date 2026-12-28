@@ -6,8 +6,8 @@ import {
 } from "lucide-react";
 import { useCallback, useMemo } from "react";
 import { useManga } from "../../providers/MangaContext";
-import Image from "next/image";
-import Link from "next/link";
+import Image from "@/app/Components/MangaImage";
+import Link from "@/app/Components/IntentLink";
 
 function ReadingHistoryCard({
     manga,
@@ -51,7 +51,6 @@ function ReadingHistoryCard({
     return (
         <Link
             href={`/manga/${manga.id}/chapters`}
-            prefetch={true}
             className={`relative group overflow-hidden rounded-3xl transition-all duration-300 cursor-pointer ${isActive
                 ? "ring-1 ring-purple-500/50 shadow-purple-500/20"
                 : isDark

@@ -6,15 +6,10 @@ export const fetchChapters = async (mangaId) => {
   const cacheKey = `chapters_${mangaId}`;
   const cachedData = getFromStorage(cacheKey);
   if (cachedData) {
-    console.log(`Cache hit for chapters of manga ${mangaId}`);
     return cachedData;
   }
 
-  console.log(`Fetching fresh chapters for manga ${mangaId}`);
-  const response = await fetch(`/api/manga/${mangaId}/chapters`, {
-    next: { revalidate: 3600 },
-    cache: 'force-cache',
-  });
+  const response = await fetch(`/api/manga/${mangaId}/chapters`);
 
   if (!response.ok) throw new Error(`Failed to fetch chapters for manga ${mangaId}`);
 
@@ -23,7 +18,7 @@ export const fetchChapters = async (mangaId) => {
   return data.chapters;
 };
 
-export const useChaptersFetch = (mangaId) => {
+export const useChaptersFetch = (mangaId, enabled = true) => {
   return useQuery({
     queryKey: ['chapters', mangaId],
     queryFn: () => fetchChapters(mangaId),
@@ -34,6 +29,6 @@ export const useChaptersFetch = (mangaId) => {
     refetchOnReconnect: false,
     retry: 2,
     suspense: false,
-    enabled: !!mangaId,
+    enabled: !!mangaId && enabled,
   });
 };

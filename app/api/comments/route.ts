@@ -3,7 +3,6 @@ import * as cheerio from 'cheerio';
 import { NextRequest, NextResponse } from 'next/server';
 import puppeteer from 'puppeteer-core';
 
-let browserPromise: Promise<any> | null = null;
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
@@ -30,22 +29,12 @@ async function getBrowser() {
 }
 
 
-// Cleanup browser on process exit
-process.on('SIGINT', async () => {
-    if (browserPromise) {
-        const browser = await browserPromise;
-        await browser.close();
-        browserPromise = null;
-    }
-    process.exit();
-});
-
 export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const thread = searchParams.get('thread');
     const repliesCount = parseInt(searchParams.get('repliesCount') || '0', 10);
 
-    if (!thread || isNaN(repliesCount)) {
+    if (!thread || !/^\d+$/.test(thread) || isNaN(repliesCount)) {
         return NextResponse.json(
             {
                 data: [],
@@ -166,8 +155,6 @@ export async function GET(req: NextRequest) {
                 });
             }
 
-            await page.close();
-
             if (comments.length === 0) {
                 throw new Error('No comments found in the HTML');
             }
@@ -177,10 +164,9 @@ export async function GET(req: NextRequest) {
                 total: comments.length,
                 timestamp: new Date().toISOString(),
                 source: 'MangaDex Forums Thread Comments',
-            });
+            }, { headers: { 'Cache-Control': 'public, s-maxage=1800, stale-while-revalidate=86400' } });
         } catch (error: any) {
             attempt++;
-            if (page) await page.close();
             console.error(`Attempt ${attempt} failed: ${error.message}`);
             if (attempt >= maxRetries) {
                 console.error('Error scraping forum comments:', error.message);
@@ -196,6 +182,10 @@ export async function GET(req: NextRequest) {
                 );
             }
             await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
+        } finally {
+            // Closes its pages too. Leaving it open leaked a whole Chromium per request.
+            await browser?.close().catch(() => undefined);
+            browser = undefined;
         }
     }
 

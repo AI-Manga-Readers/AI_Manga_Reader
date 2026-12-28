@@ -9,15 +9,27 @@ import React, {
 } from "react";
 
 import { Languages, ScrollText } from "lucide-react";
-import Image from "next/image";
-const TextToSpeech = memo(lazy(() => import("./TextToSpeech")));
-const OCROverlay = memo(lazy(() => import("./OCROverlay")));
+import ChapterPageImage from "./ChapterPageImage";
 import Placeholder from "./Placeholder";
 import handleTranslate from "../../util/ReadChapterUtils/handleTranslate";
 import ScanningOverlay from "./ScanningOverlay";
 
 // Toast system
 import ToastsPortal, { useToast } from "../../Components/Toasts";
+
+// Each has its own boundary, so the page image never waits for this code to download.
+const loadedLater = (load) => {
+    const Part = lazy(load);
+    return memo(function LoadedLater(props) {
+        return (
+            <Suspense fallback={null}>
+                <Part {...props} />
+            </Suspense>
+        );
+    });
+};
+const TextToSpeech = loadedLater(() => import("./TextToSpeech"));
+const OCROverlay = loadedLater(() => import("./OCROverlay"));
 
 function MiddleImageAndOptions({
     layout,
@@ -43,7 +55,6 @@ function MiddleImageAndOptions({
     const [cursorClass, setCursorClass] = useState("");
     const [fullOCRResult, setFullOCRResult] = useState("");
     const [imageCache, setImageCache] = useState([]);
-    const [imageKey, setImageKey] = useState(0);
     const [loadingPages, setLoadingPages] = useState({});
     const [translatedTexts, setTranslatedTexts] = useState({});
     const [overlayLoading, setOverlayLoading] = useState(false);
@@ -61,10 +72,6 @@ function MiddleImageAndOptions({
     }, []);
 
     const memoizedHandleTranslate = useCallback((text) => handleTranslate(text), []);
-
-    const handleImageError = useCallback(() => {
-        setImageKey((k) => k + 1);
-    }, []);
 
     const translateAll = useCallback(
         async (fullOCRResult) => {
@@ -488,6 +495,20 @@ function MiddleImageAndOptions({
         }
     }, [currentIndex, pages, pageTranslations, pageTTS, quality]);
 
+    // Once the current page is showing, fetch the next one so turning the page is instant.
+    const preloadedPages = useRef(new Set());
+    useEffect(() => {
+        if (layout !== "horizontal") return;
+        const list = (quality === "low" ? pages?.chapter?.dataSaver : pages?.chapter?.data) ?? [];
+        const current = list.slice(currentIndex, currentIndex + panels);
+        if (current.length === 0 || !current.every((page) => imageCache.includes(page))) return;
+        list.slice(currentIndex + panels, currentIndex + panels * 2).forEach((page) => {
+            if (imageCache.includes(page) || preloadedPages.current.has(page)) return;
+            preloadedPages.current.add(page);
+            new Image().src = page;
+        });
+    }, [layout, quality, pages, currentIndex, panels, imageCache]);
+
     if (!(chapterInfo && pages)) return null;
 
     return (
@@ -521,20 +542,13 @@ function MiddleImageAndOptions({
                         .map((page, index) => (
                             <div key={index} className="tracking-wider relative h-auto md:h-[87vh] flex justify-center items-center">
                                 <div className={`relative w-auto max-h-screen md:h-[87vh]`}>
-                                    <Image
-                                        ref={imageRef}
-                                        key={imageKey}
-                                        src={page}
+                                    <ChapterPageImage
+                                        imgRef={imageRef}
+                                        page={page}
                                         alt={`Page ${currentIndex + index + 1}`}
-                                        height={1680}
-                                        width={1680}
                                         className={`object-contain border rounded-lg w-full h-full shadow-xl transition-all ${imageCache.includes(page) ? (isDark ? "border-gray-600" : "border-gray-300") : "hidden"}`}
                                         priority={index === 0}
-                                        loading={index === 0 ? undefined : "eager"}
-                                        onLoadingComplete={() => handleImageLoad(page)}
-                                        onError={handleImageError}
-                                        placeholder="blur"
-                                        blurDataURL="./placeholder.jpg"
+                                        onLoaded={handleImageLoad}
                                     />
 
                                     {!loadingPages[page] && chapterInfo?.translatedLanguage?.trim() !== "en" && showTranslationTextOverlay ? (
@@ -642,21 +656,15 @@ function MiddleImageAndOptions({
                             (quality === "low" ? pages?.chapter?.dataSaver : pages?.chapter?.data).map((page, index) => (
                                 <div key={index} className={`tracking-wider px-4 md:px-0 ${allAtOnce && (quality === "low" ? pages?.chapter?.dataSaver : pages?.chapter?.data).map((p) => { if (!imageCache.includes(p)) return false; }).includes(false) ? "hidden" : "block"} relative h-fit w-full flex justify-center items-center`}>
                                     <div className="relative w-10/12 md:w-4/12 h-full">
-                                        <Image
+                                        <ChapterPageImage
                                             id={`manga_Chapter_Image_${index}`}
-                                            key={`${imageKey}-${index}`}
-                                            ref={setImageRef(page)}
-                                            src={page}
+                                            imgRef={setImageRef(page)}
+                                            page={page}
                                             alt={`Page ${index + 1}`}
-                                            height={1680}
-                                            width={1680}
                                             className={`object-contain border rounded-lg w-full max-w-[1280px] h-auto shadow-xl transition-all cursor-pointer image-click-area ${imageCache.includes(page) ? (isDark ? "border-gray-600" : "border-gray-300") : "hidden"}`}
                                             priority={index === 0}
-                                            loading={index === 0 ? undefined : "eager"}
-                                            onLoadingComplete={() => handleImageLoad(page)}
-                                            onError={handleImageError}
-                                            placeholder="blur"
-                                            blurDataURL="./placeholder.jpg"
+                                            waitUntilNear={!allAtOnce}
+                                            onLoaded={handleImageLoad}
                                         />
 
                                         {!loadingPages[page] && chapterInfo?.translatedLanguage?.trim() !== "en" && showTranslationTextOverlay ? (

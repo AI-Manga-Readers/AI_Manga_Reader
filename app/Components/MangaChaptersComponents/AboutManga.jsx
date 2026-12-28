@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import Image from "next/image";
+import Image from "@/app/Components/MangaImage";
 import {
   Book,
   Users,
@@ -17,9 +17,10 @@ import {
 } from 'lucide-react';
 import { getRatingColor } from "../../constants/Flags";
 import StableFlag from "../StableFlag";
+import { proxiedImage } from "@/app/util/imageUrl";
 import { useManga } from '../../providers/MangaContext';
 import AboutMangaSkeleton from '../Skeletons/MangaChapters/AboutMangaSkeleton';
-import Link from 'next/link';
+import Link from '@/app/Components/IntentLink';
 
 const MemoStableFlag = React.memo(StableFlag);
 
@@ -41,8 +42,19 @@ const AboutManga = ({ manga, handleChapterClick, chapters, isDark = true }) => {
     return getAllBookMarks().some((m) => m.manga.id === manga.id);
   }, [isClient, getAllBookMarks, manga.id]);
 
-  const LastChapter = useMemo(() => chapters.sort((a, b) => a.chapter - b.chapter)[chapters.length - 1], [chapters]);
+  // `chapters` arrives sorted by chapter number (see the chapters page).
+  const LastChapter = chapters[chapters.length - 1];
   const MangaId = useMemo(() => manga?.id, [manga?.id])
+  // Until the chapter list arrives there is nothing to open, so a click waits instead of
+  // going to /chapter/undefined/read.
+  const readHref = LastChapter ? `/manga/${MangaId}/chapter/${LastChapter.id}/read` : `/manga/${MangaId}/chapters`;
+  const handleReadClick = (event) => {
+    if (!LastChapter) {
+      event.preventDefault();
+      return;
+    }
+    handleChapterClick(LastChapter);
+  };
   const websiteNames = {
     al: "AniList",
     amz: "Amazon",
@@ -125,7 +137,7 @@ const AboutManga = ({ manga, handleChapterClick, chapters, isDark = true }) => {
         {/* Background Image */}
         <div
           className="absolute  inset-x-0 top-0 h-[220px] md:h-[350px] bg-cover bg-center"
-          style={{ backgroundImage: `url('${manga.coverImageUrl}')` }}
+          style={{ backgroundImage: `url('${proxiedImage(manga.coverImageUrl)}')` }}
         >
           <div className={`absolute inset-0 backdrop-blur-sm h-[220px] md:h-[350px] ${isDark ? "bg-black/50" : "bg-white/10"} drop-blur-sm z-10`}></div>
         </div>
@@ -163,7 +175,7 @@ const AboutManga = ({ manga, handleChapterClick, chapters, isDark = true }) => {
                   {manga.altTitles.find(alt => alt.en)?.en ?? manga.altTitle}
                 </p>
                 <p className={`text-white/70 text-sm mb-4`}>
-                  Author: <span className={`text-white font-medium`}>{manga.authorName.map(author => author.attributes.name).join(', ')}</span>
+                  Author: <span className={`text-white font-medium`}>{manga.authorName?.map(author => author.attributes?.name).join(', ') ?? 'Unknown'}</span>
                 </p>
               </div>
 
@@ -188,9 +200,8 @@ const AboutManga = ({ manga, handleChapterClick, chapters, isDark = true }) => {
 
                 {/* Mobile Action Button */}
                 <Link
-                  href={`/manga/${MangaId}/chapter/${LastChapter?.id}/read`}
-                  prefetch={true}
-                  onClick={() => { handleChapterClick(LastChapter); }}
+                  href={readHref}
+                  onClick={handleReadClick}
                   className={getButtonClasses({
                     variant: 'primary',
                     size: 'medium',
@@ -285,13 +296,13 @@ const AboutManga = ({ manga, handleChapterClick, chapters, isDark = true }) => {
                         <div className='min-w-1/3'>
                           <h3 className={`${isDark ? 'text-white' : 'text-gray-900'} font-bold text-lg mb-2`}>Author</h3>
                           <div className={`${isDark ? 'bg-white/10' : 'bg-gray-900/10'} backdrop-blur-md min-w-fit px-3 py-2 text-sm inline-flex items-center Capitalize rounded transition-colors duration-0 ${isDark ? 'text-white' : 'text-gray-900'}`}>
-                            {manga.authorName[0].attributes.name}
+                            {manga.authorName?.[0]?.attributes?.name ?? 'Unknown'}
                           </div>
                         </div>
                         <div>
                           <h3 className={`${isDark ? 'text-white' : 'text-gray-900'} font-bold text-lg mb-2`}>Artist</h3>
                           <div className={`${isDark ? 'bg-white/10' : 'bg-gray-900/10'} backdrop-blur-md min-w-fit px-3 py-2 text-sm inline-flex items-center Capitalize rounded transition-colors duration-0 ${isDark ? 'text-white' : 'text-gray-900'}`}>
-                            {manga.artistName[0].attributes.name}
+                            {manga.artistName?.[0]?.attributes?.name ?? 'Unknown'}
                           </div>
                         </div>
                       </div>
@@ -336,7 +347,7 @@ const AboutManga = ({ manga, handleChapterClick, chapters, isDark = true }) => {
                       <div className="">
                         <h3 className={`${isDark ? 'text-white' : 'text-gray-900'} font-bold text-lg mb-4`}>Read or Buy</h3>
                         <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                          {Object.entries(manga.links).map(([key, link], index) => (
+                          {Object.entries(manga.links ?? {}).map(([key, link], index) => (
                             key !== 'kt' && (
                               <a
                                 key={index}
@@ -356,10 +367,10 @@ const AboutManga = ({ manga, handleChapterClick, chapters, isDark = true }) => {
                         <h3 className={`${isDark ? 'text-white' : 'text-gray-900'} font-bold text-lg mb-4`}>Track</h3>
                         <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
                           {['mu', 'ap', 'al', 'mal'].map((key, index) => (
-                            manga.links[key] && (
+                            manga.links?.[key] && (
                               <a
                                 key={index}
-                                href={getFullLink(key, manga.links[key])}
+                                href={getFullLink(key, manga.links?.[key])}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className={`${isDark ? 'bg-white/10' : 'bg-gray-900/10'} backdrop-blur-md rounded px-3 py-2 flex items-center`}
@@ -428,7 +439,7 @@ const AboutManga = ({ manga, handleChapterClick, chapters, isDark = true }) => {
                     </p>
                   </div>
                   <p className={`text-white text-base mb-8`}>
-                    {manga.authorName.map(author => author.attributes.name).join(', ')}
+                    {manga.authorName?.map(author => author.attributes?.name).join(', ') ?? 'Unknown'}
                   </p>
                 </div>
 
@@ -451,9 +462,8 @@ const AboutManga = ({ manga, handleChapterClick, chapters, isDark = true }) => {
 
                   {/* Desktop secondary (Start Reading) */}
                   <Link
-                    href={`/manga/${MangaId}/chapter/${LastChapter?.id}/read`}
-                    prefetch={true}
-                    onClick={() => { handleChapterClick(LastChapter); }}
+                    href={readHref}
+                    onClick={handleReadClick}
                     className={getButtonClasses({
                       variant: 'secondary',
                       size: 'large',
@@ -469,7 +479,7 @@ const AboutManga = ({ manga, handleChapterClick, chapters, isDark = true }) => {
                   <div className="flex items-center gap-6">
                     <div className="flex items-center">
                       <Star className="w-4 h-4 mr-1 text-yellow-400" />
-                      <span className="text-yellow-400 text-base">{manga.rating.rating.bayesian.toFixed(2)}</span>
+                      <span className="text-yellow-400 text-base">{manga.rating?.rating?.bayesian?.toFixed(2) ?? 'N/A'}</span>
                     </div>
                     <div className="flex items-center">
                       <UserPlus className={`w-4 h-4 mr-1 ${isDark ? 'text-white' : 'text-gray-800'}`} />

@@ -1,7 +1,8 @@
 /* eslint-disable no-unused-vars */
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useState, useEffect, ReactNode } from 'react';
+import { setItemWithRoom } from '../util/MangaList/cache';
 
 // Define the full Manga type based on the provided response
 interface Manga {
@@ -122,6 +123,8 @@ interface BookMark {
 
 // Update MangaContextType to include BookMarkedMangas
 type MangaContextType = {
+  /** True once saved data has been read from storage. */
+  isLoaded: boolean;
   selectedManga: Manga | null;
   setSelectedManga: (manga: Manga | null) => void;
   getSelectedManga: () => Manga | null;
@@ -150,6 +153,8 @@ const STORAGE_KEYS = {
   BOOKMARKS: 'bookMarks',
 };
 
+const MAX_CHAPTER_LISTS = 10;
+
 export function MangaProvider({ children }: { children: ReactNode }) {
   const [selectedManga, setSelectedMangaState] = useState<Manga | null>(null);
   const [readHistory, setReadHistory] = useState<ReadHistoryEntry[]>([]);
@@ -157,6 +162,7 @@ export function MangaProvider({ children }: { children: ReactNode }) {
   const [chapterLists, setChapterLists] = useState<{ [mangaId: string]: Chapter[] }>({});
   const [favorites, setFavorites] = useState<{ [mangaId: string]: Favorite }>({});
   const [bookMarks, setBookMarks] = useState<BookMark[]>([]);
+  const [isLoaded, setIsLoaded] = useState(false);
 
   // Load data from localStorage on mount
   useEffect(() => {
@@ -213,28 +219,29 @@ export function MangaProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error('Error loading data from localStorage:', error);
     }
+    setIsLoaded(true);
   }, []);
 
   // Save Selected Manga to localStorage
-  const setSelectedManga = (manga: Manga | null) => {
+  const setSelectedManga = useCallback((manga: Manga | null) => {
     setSelectedMangaState(manga);
     try {
       if (manga) {
-        localStorage.setItem(STORAGE_KEYS.SELECTED_MANGA, JSON.stringify(manga));
+        setItemWithRoom(STORAGE_KEYS.SELECTED_MANGA, JSON.stringify(manga));
       } else {
         localStorage.removeItem(STORAGE_KEYS.SELECTED_MANGA);
       }
     } catch (error) {
       console.error('Error saving selectedManga to localStorage:', error);
     }
-  };
+  }, []);
 
-  const getSelectedManga = () => {
+  const getSelectedManga = useCallback(() => {
     return selectedManga;
-  };
+  }, [selectedManga]);
 
   // Read History Methods
-  const addToReadHistory = (manga: Manga, chapter?: Chapter, allChaptersList?: Chapter[]) => {
+  const addToReadHistory = useCallback((manga: Manga, chapter?: Chapter, allChaptersList?: Chapter[]) => {
     setReadHistory((prev) => {
       const existingEntry = prev.find((entry) => entry.manga.id === manga.id);
       let updatedHistory: ReadHistoryEntry[];
@@ -268,57 +275,59 @@ export function MangaProvider({ children }: { children: ReactNode }) {
       }
 
       try {
-        localStorage.setItem(STORAGE_KEYS.READ_HISTORY, JSON.stringify(updatedHistory));
+        setItemWithRoom(STORAGE_KEYS.READ_HISTORY, JSON.stringify(updatedHistory));
       } catch (error) {
         console.error('Error saving readHistory to localStorage:', error);
       }
       return updatedHistory;
     });
-  };
+  }, []);
 
-  const getAllFromReadHistory = () => {
+  const getAllFromReadHistory = useCallback(() => {
     return readHistory;
-  };
+  }, [readHistory]);
 
   // Favorite Chapters Methods
-  const addToFavoriteChapter = (chapter: Chapter) => {
+  const addToFavoriteChapter = useCallback((chapter: Chapter) => {
     setFavoriteChapters((prev) => {
       const updatedFavorites = [chapter, ...prev.filter((item) => item.id !== chapter.id)];
       try {
-        localStorage.setItem(STORAGE_KEYS.FAVORITE_CHAPTERS, JSON.stringify(updatedFavorites));
+        setItemWithRoom(STORAGE_KEYS.FAVORITE_CHAPTERS, JSON.stringify(updatedFavorites));
       } catch (error) {
         console.error('Error saving favoriteChapters to localStorage:', error);
       }
       return updatedFavorites;
     });
-  };
+  }, []);
 
-  const getAllFromFavoriteChapter = () => {
+  const getAllFromFavoriteChapter = useCallback(() => {
     return favoriteChapters;
-  };
+  }, [favoriteChapters]);
 
   // Chapter List for Manga Methods
-  const setChapterListForManga = (mangaId: string, chapters: Chapter[]) => {
+  const setChapterListForManga = useCallback((mangaId: string, chapters: Chapter[]) => {
     setChapterLists((prev) => {
-      const updatedLists = {
-        ...prev,
-        [mangaId]: chapters,
-      };
+      // Lists can be ~300 KB each, so keep only the most recently opened ones.
+      const others = Object.entries(prev).filter(([id]) => id !== mangaId);
+      const updatedLists = Object.fromEntries([
+        ...others.slice(-(MAX_CHAPTER_LISTS - 1)),
+        [mangaId, chapters],
+      ]);
       try {
-        localStorage.setItem(STORAGE_KEYS.CHAPTER_LIST, JSON.stringify(updatedLists));
+        setItemWithRoom(STORAGE_KEYS.CHAPTER_LIST, JSON.stringify(updatedLists));
       } catch (error) {
         console.error('Error saving chapterLists to localStorage:', error);
       }
       return updatedLists;
     });
-  };
+  }, []);
 
-  const getChapterListForManga = (mangaId: string) => {
+  const getChapterListForManga = useCallback((mangaId: string) => {
     return chapterLists[mangaId] || [];
-  };
+  }, [chapterLists]);
 
   // Favorites Methods
-  const addToFavorite = (manga: Manga, chapter?: Chapter) => {
+  const addToFavorite = useCallback((manga: Manga, chapter?: Chapter) => {
     setFavorites((prev) => {
       const updatedFavorites = { ...prev };
       const mangaId = manga.id;
@@ -355,21 +364,21 @@ export function MangaProvider({ children }: { children: ReactNode }) {
       }
 
       try {
-        localStorage.setItem(STORAGE_KEYS.FAVORITES, JSON.stringify(updatedFavorites));
+        setItemWithRoom(STORAGE_KEYS.FAVORITES, JSON.stringify(updatedFavorites));
       } catch (error) {
         console.error('Error saving favorites to localStorage:', error);
       }
 
       return updatedFavorites;
     });
-  };
+  }, []);
 
-  const getAllFavorites = () => {
+  const getAllFavorites = useCallback(() => {
     return favorites;
-  };
+  }, [favorites]);
 
   // Bookmarks Methods
-  const addToBookMarks = (manga: Manga) => {
+  const addToBookMarks = useCallback((manga: Manga) => {
     setBookMarks((prev) => {
       const existingBookmark = prev.find((bookmark) => bookmark.manga.id === manga.id);
       let updatedBookMarks: BookMark[];
@@ -390,49 +399,69 @@ export function MangaProvider({ children }: { children: ReactNode }) {
       }
 
       try {
-        localStorage.setItem(STORAGE_KEYS.BOOKMARKS, JSON.stringify(updatedBookMarks));
+        setItemWithRoom(STORAGE_KEYS.BOOKMARKS, JSON.stringify(updatedBookMarks));
       } catch (error) {
         console.error('Error saving bookMarks to localStorage:', error);
       }
       return updatedBookMarks;
     });
-  };
+  }, []);
 
-  const removeFromBookMarks = (mangaId: string) => {
+  const removeFromBookMarks = useCallback((mangaId: string) => {
     setBookMarks((prev) => {
       const updatedBookMarks = prev.filter((bookmark) => bookmark.manga.id !== mangaId);
       try {
-        localStorage.setItem(STORAGE_KEYS.BOOKMARKS, JSON.stringify(updatedBookMarks));
+        setItemWithRoom(STORAGE_KEYS.BOOKMARKS, JSON.stringify(updatedBookMarks));
       } catch (error) {
         console.error('Error saving bookMarks to localStorage:', error);
       }
       return updatedBookMarks;
     });
-  };
+  }, []);
 
-  const getAllBookMarks = () => {
+  const getAllBookMarks = useCallback(() => {
     return bookMarks;
-  };
+  }, [bookMarks]);
+
+  const value = useMemo(
+    () => ({
+      selectedManga,
+      setSelectedManga,
+      getSelectedManga,
+      addToReadHistory,
+      getAllFromReadHistory,
+      addToFavoriteChapter,
+      getAllFromFavoriteChapter,
+      setChapterListForManga,
+      getChapterListForManga,
+      addToFavorite,
+      getAllFavorites,
+      addToBookMarks,
+      removeFromBookMarks,
+      getAllBookMarks,
+      isLoaded,
+    }),
+    [
+      selectedManga,
+      setSelectedManga,
+      getSelectedManga,
+      addToReadHistory,
+      getAllFromReadHistory,
+      addToFavoriteChapter,
+      getAllFromFavoriteChapter,
+      setChapterListForManga,
+      getChapterListForManga,
+      addToFavorite,
+      getAllFavorites,
+      addToBookMarks,
+      removeFromBookMarks,
+      getAllBookMarks,
+      isLoaded,
+    ]
+  );
 
   return (
-    <MangaContext.Provider
-      value={{
-        selectedManga,
-        setSelectedManga,
-        getSelectedManga,
-        addToReadHistory,
-        getAllFromReadHistory,
-        addToFavoriteChapter,
-        getAllFromFavoriteChapter,
-        setChapterListForManga,
-        getChapterListForManga,
-        addToFavorite,
-        getAllFavorites,
-        addToBookMarks,
-        removeFromBookMarks,
-        getAllBookMarks,
-      }}
-    >
+    <MangaContext.Provider value={value}>
       {children}
     </MangaContext.Provider>
   );

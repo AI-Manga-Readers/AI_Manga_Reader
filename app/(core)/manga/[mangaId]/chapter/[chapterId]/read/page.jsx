@@ -9,6 +9,10 @@ import { useChapterPagesFetch } from "../../../../../../hooks/useChapterPagesFet
 import _MiddleImageAndOptions from "../../../../../../Components/ReadChapterComponents/MiddleImageAndOptions";
 import _BottomPagesNavigation from "../../../../../../Components/ReadChapterComponents/BottomPagesNavigation"
 import _SideBar from "../../../../../../Components/ReadChapterComponents/SideBar"
+import { useChaptersFetch } from '../../../../../../hooks/useChaptersFetch';
+import { useMangaDetails } from '../../../../../../hooks/useMangaDetails';
+import { usePageTitle } from '../../../../../../hooks/usePageTitle';
+import { chapterPageTitle } from '../../../../../../util/pageTitles';
 import { useTheme } from '@/app/providers/ThemeContext';
 import GOTONextChapterPopUpAtLastPage from '../../../../../../Components/ReadChapterComponents/GOTONextChapterPopUpAtLastPage';
 import SidebarSkeleton from '../../../../../../Components/Skeletons/ReadChapter/SidebarSkeleton'; // Adjust path as needed
@@ -43,12 +47,23 @@ export default function ReadChapter() {
   const [selectedLanguage, setSelectedLanguage] = useState('');
 
   const scrollContainerRef = useRef(null);
-  const { selectedManga, getChapterListForManga, addToReadHistory } = useManga();
-  const selectedMemoManga = useMemo(() => selectedManga, [selectedManga])
-  const chapters = useMemo(() => getChapterListForManga(mangaId), [getChapterListForManga, mangaId])
-  const chapterInfo = useMemo(() => chapters.filter((x) => x.id == chapterId)[0], [chapterId, chapters]);
+  const { selectedManga, isLoaded, getChapterListForManga, addToReadHistory } = useManga();
 
-  const { data: pages, isLoading, isError } = useChapterPagesFetch(chapterId)
+  // Normally both come from the page the reader clicked through. Fetch them only when they
+  // are missing, e.g. for a shared link.
+  const knownManga = selectedManga?.id === mangaId ? selectedManga : null;
+  const { data: fetchedManga, isError: mangaFailed } = useMangaDetails(mangaId, isLoaded && !knownManga);
+  const selectedMemoManga = knownManga ?? fetchedManga ?? null;
+
+  const storedChapters = useMemo(() => getChapterListForManga(mangaId), [getChapterListForManga, mangaId])
+  const hasStoredChapter = useMemo(() => storedChapters.some((x) => x.id == chapterId), [storedChapters, chapterId]);
+  const { data: fetchedChapters, isError: chaptersFailed } = useChaptersFetch(mangaId, isLoaded && !hasStoredChapter);
+  const chapters = hasStoredChapter ? storedChapters : (fetchedChapters ?? storedChapters);
+  const chapterInfo = useMemo(() => chapters.filter((x) => x.id == chapterId)[0], [chapterId, chapters]);
+  usePageTitle(selectedMemoManga && chapterInfo && chapterPageTitle(selectedMemoManga, chapterInfo));
+
+  const { data: pages, isLoading, isError, refetch: retryPages } = useChapterPagesFetch(chapterId)
+  const loadFailed = isError || mangaFailed || chaptersFailed;
 
   const emptyPages = pages && (pages?.chapter?.data?.length == 0 || pages?.chapter?.dataSaver?.length == 0);
 
@@ -127,7 +142,6 @@ export default function ReadChapter() {
   const handleChapterClick = useCallback((chapter) => {
     if (chapter) {
       addToReadHistory(selectedMemoManga, chapter)
-      router.prefetch(`/manga/${mangaId}/chapter/${chapter.id}/read`)
       router.push(`/manga/${mangaId}/chapter/${chapter.id}/read`)
     }
   }, [addToReadHistory, mangaId, router, selectedMemoManga]);
@@ -226,7 +240,7 @@ export default function ReadChapter() {
     <div
       className={`tracking-wider ${isDark ? "bg-black/20  text-white" : "bg-white text-black"} relative z-20 flex flex-row w-full h-[92vh] md:h-[91.3vh] justify-between items-start -mt-5   overflow-hidden`}
     >
-      {chapterInfo ? (
+      {chapterInfo && selectedMemoManga ? (
         <SideBar
           panels={panels}
           isDark={isDark}
@@ -252,7 +266,7 @@ export default function ReadChapter() {
       ) : (
         <SidebarSkeleton isDark={isDark} isCollapsed={isCollapsed} />
       )}
-      {chapterInfo && pages && !isError && !isLoading ? (
+      {chapterInfo && selectedMemoManga && pages && !isError && !isLoading ? (
         emptyPages ? (
           <div className="flex flex-col inset-0 absolute items-center justify-center py-8 px-4 text-center z-10">
             <h2 className="text-xl font-semibold text-red-500 mb-2">No Manga Panels Available</h2>
@@ -363,6 +377,20 @@ export default function ReadChapter() {
             </div>
           </div>
         )
+      ) : loadFailed ? (
+        <div className="flex flex-col inset-0 absolute items-center justify-center py-8 px-4 text-center z-10">
+          <h2 className="text-xl font-semibold text-red-500 mb-2">Couldn&apos;t load this chapter</h2>
+          <p className={`${isDark ? 'text-gray-400' : 'text-gray-600'} mb-6 max-w-md`}>
+            MangaDex didn&apos;t respond as expected. Please try again in a moment.
+          </p>
+          <button
+            type="button"
+            onClick={() => (isError ? retryPages() : window.location.reload())}
+            className="px-6 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-semibold"
+          >
+            Try again
+          </button>
+        </div>
       ) : (
         <ContentSkeleton isDark={isDark} />
       )}

@@ -1,11 +1,16 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 
+const MAX_TEXT_LENGTH = 5000;
+
 export async function POST(req: Request): Promise<Response> {
     try {
         const { text, targetLang } = await req.json();
-        if (!text || !targetLang) {
+        if (typeof text !== "string" || !text || !/^[a-z]{2,3}(-[a-z]{2,4})?$/i.test(targetLang ?? "")) {
             return NextResponse.json({ error: "Missing text or targetLang" }, { status: 400 });
+        }
+        if (text.length > MAX_TEXT_LENGTH) {
+            return NextResponse.json({ error: "Text is too long to translate" }, { status: 413 });
         }
 
         const url = `https://translate.google.com/translate_a/single?client=gtx&sl=auto&tl=${targetLang}&dt=t&q=${encodeURIComponent(text)}`;
@@ -14,6 +19,7 @@ export async function POST(req: Request): Promise<Response> {
             headers: {
                 "User-Agent": "Mozilla/5.0",
             },
+            signal: AbortSignal.timeout(10000),
         });
 
         if (!response.ok) {

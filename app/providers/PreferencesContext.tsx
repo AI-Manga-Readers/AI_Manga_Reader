@@ -1,7 +1,7 @@
 /* eslint-disable no-unused-vars */
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useState, useEffect } from 'react';
 
 interface AgeRatings {
   'all-ages': boolean;
@@ -94,19 +94,24 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
   }, []);
 
-  const updatePreferences = (newPreferences: Partial<UserPreferences>) => {
+  const updatePreferences = useCallback((newPreferences: Partial<UserPreferences>) => {
     const updated = { ...preferences, ...newPreferences };
     setPreferences(updated);
     localStorage.setItem('userPreferences', JSON.stringify(updated));
-  };
+  }, [preferences]);
 
-  const resetPreferences = () => {
+  const resetPreferences = useCallback(() => {
     setPreferences(defaultPreferences);
     localStorage.setItem('userPreferences', JSON.stringify(defaultPreferences));
-  };
+  }, []);
+
+  const value = useMemo(
+    () => ({ preferences, updatePreferences, resetPreferences }),
+    [preferences, updatePreferences, resetPreferences]
+  );
 
   return (
-    <PreferencesContext.Provider value={{ preferences, updatePreferences, resetPreferences }}>
+    <PreferencesContext.Provider value={value}>
       {children}
     </PreferencesContext.Provider>
   );

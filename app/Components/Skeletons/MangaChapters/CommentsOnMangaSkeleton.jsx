@@ -59,11 +59,11 @@ const CommentsOnMangaSkeleton = ({ isDark = true }) => {
             </div>
 
             <div className="space-y-1">
-              <h1
+              <h2
                 className={isDark ? "text-xl sm:text-2xl font-extrabold text-gray-100" : "text-xl sm:text-2xl font-extrabold text-gray-900"}
               >
                 COMMUNITY
-              </h1>
+              </h2>
               <div
                 className={isDark ? "flex items-center space-x-1.5 sm:space-x-2 text-white text-xs uppercase tracking-wider" : "flex items-center space-x-1.5 sm:space-x-2 text-gray-700 text-xs uppercase tracking-wider"}
               >

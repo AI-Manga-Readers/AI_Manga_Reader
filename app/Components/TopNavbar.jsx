@@ -1,6 +1,6 @@
 "use client";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import Image from "next/image";
+import Image from "@/app/Components/MangaImage";
 import {
   Search,
   Menu,
@@ -14,7 +14,7 @@ import {
 import { usePathname } from "next/navigation";
 import ProfilePop from "../Components/TopNavbarComponents/ProfilePop";
 import { useTheme } from "../providers/ThemeContext";
-import Link from "next/link";
+import Link from "@/app/Components/IntentLink";
 
 const TopNavbar = () => {
   const [searchQuery, setSearchQuery] = useState("");
@@ -122,7 +122,7 @@ const TopNavbar = () => {
     >
       {/* Left Section - Logo and Navigation */}
       <div className="flex items-center">
-        <Link prefetch={true} href="/" className="flex items-center mr-2">
+        <Link href="/" className="flex items-center mr-2">
           <Image
             className="rounded-full w-12 md:w-16"
             src="/logo.svg"
@@ -161,7 +161,6 @@ const TopNavbar = () => {
                   aria-hidden="true"
                 />
                 <Link
-                  prefetch={true}
                   href={crumb.path}
                   aria-current={i === breadcrumbs.length - 1 ? "page" : undefined}
                   className={`transition-colors duration-200 ${i === breadcrumbs.length - 1
@@ -197,7 +196,6 @@ const TopNavbar = () => {
         >
           {navItems.map(({ path, name, icon: Icon }) => (
             <Link
-              prefetch={true}
               key={path}
               href={path}
               className={`flex items-center gap-2 text-base justify-center transition-colors duration-0 hover:text-purple-500 ${currentPath === path
@@ -246,7 +244,6 @@ const TopNavbar = () => {
                         aria-hidden="true"
                       />
                       <Link
-                        prefetch={true}
                         href={crumb.path}
                         aria-current={i === breadcrumbs.length - 1 ? "page" : undefined}
                         className={`transition-colors duration-200 ${i === breadcrumbs.length - 1
@@ -297,7 +294,6 @@ const TopNavbar = () => {
         >
           {navItems.slice(0, 3).map(({ path, name }) => (
             <Link
-              prefetch={true}
               key={path}
               href={path}
               className={`py-2 font-medium ${isDark ? "text-white" : "text-gray-900"

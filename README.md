@@ -3,7 +3,7 @@
 **🚨 **PROJECT PAUSED: Legal & DMCA Concerns with MangaDex** 🚨**  
 > ⚠️ **Important Notice**: Due to potential legal risks tied to MangaDex's operation in a legal gray area—aggregating fan-translated content that could attract DMCA takedowns or regulatory scrutiny—further development of AI Manga Reader has been **paused indefinitely**. While the project doesn't host content, relying on MangaDex's API and scraping exposes it (and its creator) to risks, especially with personal identity publicly linked via GitHub. Platforms like LibGen face similar issues for enabling access without hosting, and individuals can become easy targets.  
 >  
-> The project remains open-source for educational purposes only. **We strongly recommend using official publishers (e.g., Viz Media, Yen Press) or licensed platforms (e.g., Crunchyroll, BookWalker) to support creators ethically.** No new features will be added, and existing deployments may be discontinued. Consult a legal expert for advice on similar projects. For more context, see our [Legal Disclaimer](#-legal-disclaimer) below.  
+> The project remains open-source for educational purposes only. **We strongly recommend using official publishers (e.g., Viz Media, Yen Press) or licensed platforms (e.g., Crunchyroll, BookWalker) to support creators ethically.** No new features will be added: the site only gets security and stability fixes, and existing deployments may be discontinued. Consult a legal expert for advice on similar projects. For more context, see our [Legal Disclaimer](#-legal-disclaimer) below.  
 >  
 > *Original tagline preserved for archival: "Unleash the Manga Multiverse—Where AI Meets Epic Storytelling!"* But please prioritize legal reading options.
 
@@ -12,7 +12,7 @@
 ### 🔥**Unleash the Manga Multiverse—Where AI Meets Epic Storytelling!** *(Archived Description)*  
 > 🚀 **AI Manga Reader** isn't your average reader—it's a Next.js juggernaut that catapults you into endless realms of manga, manhwa, and manhua, all powered by the MangaDex API. Flip through vertical scrolls, horizontal epics, single panels, or dual-view spreads that adapt to *your* vibe. **⚠️ Note: Development paused due to MangaDex's gray-area status (see Wikipedia for context: [MangaDex](https://en.wikipedia.org/wiki/MangaDex)). This could expose users/creators to legal risks like DMCA takedowns, as it eases access to fan-translated content without hosting it.**  
 >  
-> But wait— the real thrill? **AI OCR for the ultimate lazy mode**: Extract text from raw panels so you can *listen* without lifting a finger. Or go pro with **OCR + Instant Translate + Smart Overlay** for those bleeding-edge, untranslated chapters dropping in Japanese or Korean. Boom—seamless English overlays right on the art, no apps, no hassle. Our custom ONNX engine runs it all in-browser, blazing fast and zero privacy leaks. **🚨 Legal Caution: Features like real-time translation of unofficial scans may violate copyright laws in some jurisdictions. Use at your own risk—prefer official sources.**  
+> But wait— the real thrill? **AI OCR for the ultimate lazy mode**: Extract text from raw panels so you can *listen* without lifting a finger. Or go pro with **OCR + Instant Translate + Smart Overlay** for those bleeding-edge, untranslated chapters dropping in Japanese or Korean. Boom—seamless English overlays right on the art, no apps, no hassle. Our custom ONNX engine runs on the site's own server, with no third-party OCR service. **🚨 Legal Caution: Features like real-time translation of unofficial scans may violate copyright laws in some jurisdictions. Use at your own risk—prefer official sources.**  
 >  
 > Craving community heat? Scraped MangaDex forums bring live discussions to your feed. And with 20+ AI voices via TTS, your mangas *speak*—custom speeds, languages, pure immersion. Your library? A brainy vault tracking history, bookmarks, and faves with filters that slice like a katana. **⚠️ Paused Project: No updates; potential for service shutdown due to regulatory issues.** Ready to level up your reads? Dive in—your next obsession awaits... **ethically, via licensed platforms.**
 
@@ -47,7 +47,7 @@
 
 ## 🔥 Key Features *(Educational/Archived—Development Paused)*
 
-- 🤖 **Custom AI OCR Engine** - Built with onnxruntime-web and PaddleOCR models, runs entirely in your browser **⚠️ (Paused: Legal risks with unofficial content processing)**  
+- 🤖 **Custom AI OCR Engine** - Built with onnxruntime-web and PaddleOCR models, runs on the site's own server **⚠️ (Paused: Legal risks with unofficial content processing)**  
 - 🌐 **100+ Languages** - Translate from Japanese, Korean, Chinese to any language instantly **🚨 (Caution: May infringe copyrights on fan translations)**  
 - 🗣️ **20+ AI Voices** - Listen to manga with customizable voices, speed, and pitch **⚠️ (Uses MangaDex data—gray area)**  
 - 💬 **Live Community Feed** - See what fans are discussing via scraped MangaDex forums **🚨 (Scraping may violate terms; paused)**  
@@ -55,7 +55,7 @@
 - 🎨 **Dark & Light Themes** - Beautiful, eye-friendly designs for any time  
 - 📱 **Fully Responsive** - Perfect experience on desktop, tablet, and mobile  
 - ⚡ **Lightning Fast** - Server-side rendering with TanStack Query for instant loads  
-- 🔒 **Privacy First** - All OCR processing happens locally in your browser  
+- 🔒 **Privacy First** - Library, history and settings stay in your browser; no account needed  
 - 💯 **100% Free** - No API keys, no subscriptions, completely open source **⚠️ (But paused due to DMCA/MangaDex legal concerns)**
 
 ---
@@ -341,24 +341,18 @@ Advanced search with powerful filtering and sorting options.
 Your personal manga collection manager.
 
 **Components:**
-- `ReadingHistory.jsx` - Reading log with filters
 - `ReadingHistoryCard.jsx` - Individual history entries
-- `SearchHistory.jsx` - Past search queries
-- `BookMarkedSection.jsx` - Bookmarked manga
 - `BookmarkCard.jsx` - Bookmark display
-- `FavoriteChaptersCard.jsx` - Favorite chapters
-- `SelectedMangaCard.jsx` - Manga selector
+- `FavoriteCard.jsx` - Favorite manga and chapters
 - `FilterPanel.jsx` - Filter controls
 - `ConfirmationDialog.jsx` - Delete confirmations
 
 **Features:**
 - Reading history with timestamps and progress
-- Search history log
 - Bookmarked manga collection
 - Favorite chapters from any manga
 - Filter by date, genre, status
 - Sort by recent, alphabetical, progress
-- Export library data
 
 ---
 
@@ -386,14 +380,14 @@ Persistent navigation across the entire app.
 ## ⚡ Performance & Tech Stack
 
 **Frontend:**
-- Next.js 14+ with App Router
-- React 18+ (Server & Client Components)
+- Next.js 15 with App Router
+- React 19 (Server & Client Components)
 - TanStack Query v5 for data fetching
 - Tailwind CSS for styling
 - TypeScript for type safety
 
 **AI/ML:**
-- onnxruntime-web for browser-based ML
+- onnxruntime-web (WebAssembly), run on the server
 - PaddleOCR v3/v4 ONNX models
 - Custom OCR engine (no external APIs)
 
@@ -407,7 +401,7 @@ Persistent navigation across the entire app.
 **Optimizations:**
 - Lazy loading images and components
 - React.memo, useMemo, useCallback
-- Image optimization with Next.js
+- Images served through the site's own cached proxy (no Vercel image optimizer)
 - Debounced search queries
 - Aggressive caching strategies
 
@@ -432,7 +426,7 @@ Persistent navigation across the entire app.
 ## 🚀 Quick Start
 
 **Prerequisites:**
-- Node.js 18.17+
+- Node.js 20.18.1+
 - npm 9.0+
 
 **Installation:**
@@ -534,7 +528,8 @@ ai-manga-reader/
 │   │   ├── 📁 manga/                          
 │   │   │   └── 📁 [mangaId]/                  
 │   │   │       ├── 📁 chapters/               # 📄 Manga Chapters Module
-│   │   │       │   └── 📄 page.jsx            # Chapter list & details
+│   │   │       │   ├── 📄 page.tsx            # Server page and metadata
+│   │   │       │   └── 📄 MangaChaptersClient.jsx # Chapter list & details
 │   │   │       │
 │   │   │       └── 📁 chapter/
 │   │   │           └── 📁 [chapterId]/
@@ -564,7 +559,7 @@ ai-manga-reader/
 │   │   │   ├── 📄 random/route.ts             # GET random manga
 │   │   │   ├── 📄 titles/route.ts             # GET search results
 │   │   │   ├── 📄 UsersTop/route.ts           # GET top-rated manga
-│   │   │   ├── 📄 favourite/route.ts          # POST favorite manga
+│   │   │   ├── 📄 favourite/route.ts          # GET most followed manga
 │   │   │   ├── 📄 rating/route.ts             # GET manga ratings
 │   │   │   └── 📁 getAuthor/
 │   │   │       └── 📁 [authorId]/route.ts     # GET author info
@@ -573,12 +568,13 @@ ai-manga-reader/
 │   │   │   └── 📄 latestActivity/route.ts     # 🕷️ Scrape forum activity
 │   │   │
 │   │   ├── 📁 readTextAndReplace/             # 🤖 OCR Engine API
-│   │   │   ├── 📄 route.ts                    # POST image for OCR
-│   │   │   ├── 📄 apiVersion.ts               # API versioning
-│   │   │   └── 📄 extra.ts                    # Extra OCR utilities
+│   │   │   └── 📄 route.ts                    # POST image for OCR
 │   │   │
 │   │   ├── 📁 translate/
 │   │   │   └── 📄 route.ts                    # POST text for translation
+│   │   │
+│   │   ├── 📁 img/                            # Image proxy (covers, pages, previews)
+│   │   │   └── 📄 [...path]/route.ts
 │   │   │
 │   │   └── 📁 proxy/
 │   │       └── 📄 avatar/route.ts             # Proxy user avatars
@@ -622,7 +618,6 @@ ai-manga-reader/
 │   │   │   ├── 📄 OCROverlay.jsx              # 🤖 OCR translation overlay
 │   │   │   ├── 📄 ScanningOverlay.jsx         # OCR processing UI
 │   │   │   ├── 📄 TextToSpeech.jsx            # 🗣️ TTS controls
-│   │   │   ├── 📄 Audiotest.jsx               # Audio testing
 │   │   │   ├── 📄 Placeholder.jsx             # Loading placeholder
 │   │   │   └── 📄 GOTONextChapterPopUpAtLastPage.jsx # Chapter end prompt
 │   │   │
@@ -638,13 +633,9 @@ ai-manga-reader/
 │   │   │   └── 📄 BottomPagination.jsx        # Pagination
 │   │   │
 │   │   ├── 📁 LibraryComponents/              # 📚 Library Module
-│   │   │   ├── 📄 ReadingHistory.jsx          # History main view
 │   │   │   ├── 📄 ReadingHistoryCard.jsx      # History card
-│   │   │   ├── 📄 BookMarkedSection.jsx       # Bookmarks view
 │   │   │   ├── 📄 BookmarkCard.jsx            # Bookmark card
-│   │   │   ├── 📄 FavoriteChaptersCard.jsx    # Favorites list
-│   │   │   ├── 📄 SearchHistory.jsx           # Search history
-│   │   │   ├── 📄 SelectedMangaCard.jsx       # Manga selector
+│   │   │   ├── 📄 FavoriteCard.jsx            # Favorites card
 │   │   │   ├── 📄 FilterPanel.jsx             # Filter controls
 │   │   │   ├── 📄 ConfirmationDialog.jsx      # Delete confirmations
 │   │   │   └── 📄 LibraryLoading.jsx          # Loading state
@@ -655,8 +646,10 @@ ai-manga-reader/
 │   │   │   ├── 📁 ReadChapter/
 │   │   │   └── 📁 SearchPage/
 │   │   │
+│   │   ├── 📄 IntentLink.jsx                  # Link that preloads on hover
 │   │   ├── 📄 LoadingSpinner.jsx              # Generic spinner
-│   │   ├── 📄 StableFlag.jsx                  # Feature flags
+│   │   ├── 📄 MangaImage.jsx                  # Image component (uses the proxy)
+│   │   ├── 📄 StableFlag.jsx                  # Country flags
 │   │   ├── 📄 Toasts.tsx                      # Toast notifications
 │   │   └── 📄 AnalyticsClient.tsx             # Google Analytics
 │   │
@@ -680,20 +673,21 @@ ai-manga-reader/
 │   │   ├── 📁 MangaList/
 │   │   │   └── 📄 cache.js                    # Caching utilities
 │   │   └── 📁 ReadChapterUtils/
-│   │       ├── 📄 handleTranslate.js          # Translation logic
-│   │       └── 📄 sortAndjoinOCR.js           # OCR text sorting
+│   │       └── 📄 handleTranslate.js          # Translation logic
 │   │
 │   ├── 📁 constants/                          # App Constants
 │   │   ├── 📄 filterOptions.js                # Search filter options
-│   │   ├── 📄 Flags.js                        # Feature flags
+│   │   ├── 📄 Flags.js                        # Language to flag mapping
 │   │   └── 📄 TopFavouriteMangas.js           # Top manga list
 │   │
 │   ├── 📁 lib/
+│   │   ├── 📁 mangadex/                       # Shared MangaDex client (cached, rate-limited)
+│   │   ├── 📄 seo.ts                          # Page metadata helpers
 │   │   └── 📄 gtag.ts                         # Google Analytics setup
 │   │
 │   ├── 📄 page.jsx                            # 🏠 Landing page (root)
 │   ├── 📄 not-found.jsx                       # Custom 404 page
-│   ├── 📄 layout.jsx                          # Root layout
+│   ├── 📄 layout.tsx                          # Root layout
 │   ├── 📄 globals.css                         # Global styles
 │   ├── 📄 manifest.ts                         # PWA manifest
 │   ├── 📄 robots.ts                           # SEO robots.txt
@@ -722,7 +716,8 @@ ai-manga-reader/
 │   │   └── 📄 latin_dict.txt                  # Latin chars (651)
 │   │
 │   ├── 📄 index.js                            # OCR engine initialization
-│   └── 📄 main.js                             # OCR processing logic
+│   ├── 📄 main.js                             # OCR processing logic
+│   └── 📄 opencv.cjs                          # OpenCV loader
 │
 ├── 📁 public/                                 # Static Assets
 │   ├── 📄 logo.svg                            # App logo
@@ -741,7 +736,6 @@ ai-manga-reader/
 ├── 📄 .eslintignore                           # ESLint ignore
 ├── 📄 Dockerfile                              # Docker config
 ├── 📄 global.d.ts                             # Global TypeScript types
-├── 📄 next-env.d.ts                           # Next.js types
 └── 📄 README.md                               # This file!
 ```
 
@@ -779,7 +773,7 @@ Licensed under the MIT License - see [LICENSE](LICENSE) for details.
 
 - **MangaDex** - For the open API and amazing community
 - **PaddleOCR** - For powerful OCR models
-- **onnxruntime-web** - For browser-based ML capabilities
+- **onnxruntime-web** - For running the OCR models
 - **Google Translate** - For translation services
 - **Next.js** - For the incredible framework
 - **All Contributors** - Thank you for your support!
@@ -799,7 +793,7 @@ Licensed under the MIT License - see [LICENSE](LICENSE) for details.
 
 *"Breaking language barriers, one manga panel at a time"* 🌏📚✨ **—Ethically, without gray-zone risks.**
 
-**[🚀 Explore Official Manga](https://www.viz.com/)** • **[⭐ Star on GitHub (Archival)](https://github.com/VrajVyas11/AI_Manga_Reader)** (https://github.com/VrajVyas11/AI_Manga_Reader/blob/main/CONTRIBUTING.md)**
+**[🚀 Explore Official Manga](https://www.viz.com/)** • **[⭐ Star on GitHub (Archival)](https://github.com/VrajVyas11/AI_Manga_Reader)**
 
 [![GitHub](https://img.shields.io/badge/GitHub-VrajVyas11-black?style=for-the-badge&logo=github)](https://github.com/VrajVyas11)
 [![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)

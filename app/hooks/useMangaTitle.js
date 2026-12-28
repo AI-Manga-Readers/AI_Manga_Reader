@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/rules-of-hooks */
 // hooks/useMangaTitle.js
 import { useMemo } from 'react';
 
@@ -78,6 +77,6 @@ const truncateTitle = (title, maxLength) => {
 
 // Export for standalone use
 export const getNormalizedMangaTitle = (manga, options = {}) => {
-  const { title } = useMangaTitle(manga, options);
-  return title;
+  if (!manga?.title) return 'Untitled Manga';
+  return truncateTitle(findEnglishTitle(manga) || manga.title.trim(), options.maxLength);
 };

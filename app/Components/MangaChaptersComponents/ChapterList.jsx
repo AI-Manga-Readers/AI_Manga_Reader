@@ -22,7 +22,7 @@ import {
 import { langFullNames } from '../../constants/Flags';
 import { useManga } from '../../providers/MangaContext';
 import ChapterListSkeleton from '../Skeletons/MangaChapters/ChapterListSkeleton';
-import Link from 'next/link';
+import Link from '@/app/Components/IntentLink';
 
 const StableFlag = lazy(() => import('../StableFlag'));
 
@@ -427,8 +427,7 @@ const ChapterListWithFilters = ({ chapters = [], manga, handleChapterClick, isDa
                     <li key={index}>
                       <Link
                         href={`/manga/${manga?.id}/chapter/${chapter?.id}/read`}
-                        prefetch={true}
-                        onClick={() => handleChapterClickWrapper(chapter.id)}
+                        onClick={() => handleChapterClickWrapper(chapter)}
                         className={`w-full flex items-center gap-2 sm:gap-3 p-2 sm:p-3 rounded-lg ${themeClasses.hoverBg} transition-all duration-0 text-left`}
                         aria-label={`Continue reading chapter ${chapter.chapter}`}
                         type="button"
@@ -541,12 +540,11 @@ const ChapterListWithFilters = ({ chapters = [], manga, handleChapterClick, isDa
                                     >
                                       <Link
                                         href={`/manga/${manga?.id}/chapter/${chapter?.id}/read`}
-                                        prefetch={true}
                                         onClick={() => handleChapterClickWrapper(chapter)}
                                         tabIndex={0}
                                         onKeyDown={(e) => {
                                           if (e.key === 'Enter' || e.key === ' ') {
-                                            handleChapterClickWrapper(chapter.id);
+                                            handleChapterClickWrapper(chapter);
                                           }
                                         }}
                                       >

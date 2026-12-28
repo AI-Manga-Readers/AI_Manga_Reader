@@ -11,6 +11,7 @@ function GOTONextChapterPopUpAtLastPage({
 }) {
     const [timeLeft, setTimeLeft] = useState(autoAdvanceTime)
     const [isVisible, setIsVisible] = useState(false)
+    const [isDismissed, setIsDismissed] = useState(false)
     const intervalRef = useRef(null)
 
     useEffect(() => {
@@ -47,7 +48,9 @@ function GOTONextChapterPopUpAtLastPage({
     }
 
     const handleClose = () => {
+        clearInterval(intervalRef.current)
         setIsVisible(false)
+        setTimeout(() => setIsDismissed(true), 300) // after the fade-out
     }
 
     const handleSkip = () => {
@@ -55,6 +58,8 @@ function GOTONextChapterPopUpAtLastPage({
         setTimeLeft(0)
         handleNext()
     }
+
+    if (isDismissed) return null
 
     return (
         <div

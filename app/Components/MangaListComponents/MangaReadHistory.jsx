@@ -1,6 +1,6 @@
 "use client"
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import Link from 'next/link';
+import Link from '@/app/Components/IntentLink';
 import { useManga } from '../../providers/MangaContext';
 import {
     BookOpen,
@@ -12,7 +12,7 @@ import {
     Activity,
     Layers,
 } from 'lucide-react';
-import Image from 'next/image';
+import Image from '@/app/Components/MangaImage';
 import MangaReadHistorySkeleton from '../Skeletons/MangaList/MangaReadHistorySkeleton';
 import { useTheme } from '../../providers/ThemeContext';
 
@@ -268,7 +268,6 @@ function MangaReadHistory() {
                                         <div className="relative flex items-center p-3 gap-3">
                                             <Link
                                                 href={`/manga/${item.manga.id}/chapters`}
-                                                prefetch={true}
                                                 onClick={() => handleMangaCoverImageClicked(item.manga)}
                                                 className="flex-shrink-0"
                                             >
@@ -294,7 +293,6 @@ function MangaReadHistory() {
                                                     <div className="space-y-1">
                                                         <Link
                                                             href={`/manga/${item.manga.id}/chapters`}
-                                                            prefetch={true}
                                                             onClick={() => handleMangaCoverImageClicked(item.manga)}
                                                             className={`text-[14.5px] font-semibold line-clamp-1 ${isDark ? 'text-white hover:text-purple-300' : 'text-gray-900 hover:text-purple-600'} transition-colors duration-200`}
                                                         >
@@ -305,7 +303,6 @@ function MangaReadHistory() {
                                                             <Link
                                                                 key={chapterIndex}
                                                                 href={`/manga/${item.manga.id}/chapter/${chapter.id}/read`}
-                                                                prefetch={true}
                                                                 onClick={() => handleChapterClicked(item.manga, chapter, item.allChaptersList)}
                                                                 className={`flex items-center ml-2 gap-1.5 text-xs ${isDark ? 'text-gray-400 ' : 'text-gray-600'} transition-colors duration-200`}
                                                             >
@@ -319,7 +316,6 @@ function MangaReadHistory() {
 
                                                     <Link
                                                         href={`/manga/${item.manga.id}/chapter/${item.chapters?.[0]?.id}/read`}
-                                                        prefetch={true}
                                                         onClick={() => handleChapterClicked(item.manga, item.chapters?.[0], item.allChaptersList)}
                                                         className={`flex items-center ml-2 justify-center gap-1.5 px-2.5 py-2.5 rounded-2xl text-xs font-medium ${isDark ? 'border border-white/20 text-white bg-gray-500/10' : 'bg-black/5 border border-black/10 text-gray-900 hover:bg-purple-100/70'
                                                             } transition-all duration-200 shadow-sm hover:shadow-md`}
@@ -366,7 +362,6 @@ function MangaReadHistory() {
                                 <Link
                                     key={`mobile-${item.manga.id}-${idx}`}
                                     href={`/manga/${item.manga.id}/chapters`}
-                                    prefetch={true}
                                     onClick={() => handleMangaCoverImageClicked(item.manga)}
                                     className="w-[76px] shrink-0"
                                     aria-label={`Open ${item.normalizedTitle}`}

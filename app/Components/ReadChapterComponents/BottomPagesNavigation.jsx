@@ -10,7 +10,7 @@ function BottomPagesNavigation({
 }) {
     const handlePrev = useCallback(() => {
         setCurrentIndex((prevIndex) =>
-            panels === 2 ? prevIndex === 0 || prevIndex === 1 : prevIndex === 0 ? Math.max(0, pages.length - panels) : prevIndex - panels
+            panels === 2 ? Math.max(0, prevIndex - 2) : prevIndex === 0 ? Math.max(0, pages.length - panels) : prevIndex - panels
         );
     }, [setCurrentIndex, panels, pages]);
 

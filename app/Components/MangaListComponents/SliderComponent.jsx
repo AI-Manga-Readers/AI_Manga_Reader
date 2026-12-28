@@ -9,15 +9,15 @@ import React, {
 } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import StableFlag from '../StableFlag';
-import Image from 'next/image';
+import Image from '@/app/Components/MangaImage';
 import { useMangaFetch } from '../../hooks/useMangaFetch';
 import SliderComponentSkeleton from '../Skeletons/MangaList/SliderComponentSkeleton';
 import { useManga } from '../../providers/MangaContext';
 import { useTheme } from '../../providers/ThemeContext';
-import Link from 'next/link';
+import Link from '@/app/Components/IntentLink';
 import { useMangaFilters } from '../../hooks/useMangaFilters';
 import { getNormalizedMangaTitle } from '@/app/hooks/useMangaTitle';
-import { getBlurDataURL } from "../../util/imageOptimization"
+import { proxiedImage } from '@/app/util/imageUrl';
 
 const MangaThumbnail = React.memo(function MangaThumbnail({
   manga,
@@ -51,7 +51,6 @@ const MangaThumbnail = React.memo(function MangaThumbnail({
             sizes="(max-width: 640px) 120px, (max-width: 1024px) 150px, 200px"
             loading="lazy"
             decoding="async"
-            blurDataURL={getBlurDataURL()}
             className="w-full h-full object-cover block"
             priority={false}
           />
@@ -89,13 +88,10 @@ const { data, isLoading, isError, error, isFetching } = useMangaFetch('random', 
   const originalMangas = useMemo(() => data?.data ?? [], [data?.data]);
   const filteredMangas = useMangaFilters(originalMangas);
   const mangas = useMemo(() => (filteredMangas ? filteredMangas.slice(0, 8) : []), [filteredMangas]);
-const normalizedMangas=mangas.map(item => ({
-            ...item,
-            normalizedTitle: getNormalizedMangaTitle(item, {
-                preferEnglish: true,
-                maxLength: 40
-            })
-        }))
+  const normalizedMangas = useMemo(
+    () => mangas.map((item) => ({ ...item, normalizedTitle: getNormalizedMangaTitle(item, { maxLength: 40 }) })),
+    [mangas]
+  );
   const bookMarks = useMemo(() => getAllBookMarks() ?? [], [getAllBookMarks]);
 
   const [activeIndex, setActiveIndex] = useState(0);
@@ -105,6 +101,7 @@ const normalizedMangas=mangas.map(item => ({
   const showcaseRef = useRef(null);
   const timerRef = useRef(null);
   const progressRef = useRef(null);
+  const progressAnimationRef = useRef(null);
   const autoplayDuration = 8000;
 
   const activeManga = useMemo(() => (normalizedMangas.length > 0 ? normalizedMangas[activeIndex] : null), [
@@ -120,21 +117,16 @@ const normalizedMangas=mangas.map(item => ({
   );
 
   const startProgressAnimation = useCallback(() => {
-    const el = progressRef.current;
-    if (!el) return;
-    el.style.transition = 'none';
-    el.style.width = '0%';
-    // force reflow
-    void el.offsetWidth;
-    el.style.transition = `width ${autoplayDuration}ms linear`;
-    el.style.width = '100%';
+    progressAnimationRef.current?.cancel();
+    // Animating the scale costs no layout work; animating the width re-laid out the page.
+    progressAnimationRef.current = progressRef.current?.animate(
+      [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
+      { duration: autoplayDuration, easing: 'linear', fill: 'forwards' }
+    );
   }, [autoplayDuration]);
 
   const resetProgress = useCallback(() => {
-    const el = progressRef.current;
-    if (!el) return;
-    el.style.transition = 'none';
-    el.style.width = '0%';
+    progressAnimationRef.current?.cancel();
   }, []);
 
   const handleNext = useCallback(() => {
@@ -243,14 +235,14 @@ const normalizedMangas=mangas.map(item => ({
           className="absolute top-0 left-0 right-0 h-1 z-50 bg-gray-800"
           aria-hidden
         >
-          <div ref={progressRef} className="h-full bg-purple-700" />
+          <div ref={progressRef} className="h-full bg-purple-700 origin-left" style={{ transform: 'scaleX(0)' }} />
         </div>
 
         <div className="absolute inset-0 flex flex-col lg:flex-row">
           <div className="relative w-full lg:w-[73%] h-full overflow-hidden">
             <div
               className="absolute inset-0 bg-cover bg-center filter blur-lg opacity-30 transition-opacity duration-500"
-              style={{ backgroundImage: `url(${activeManga.coverImageUrl})` }}
+              style={{ backgroundImage: `url(${proxiedImage(activeManga.coverImageUrl)})` }}
               role="img"
               aria-label={`${activeManga.normalizedTitle} background`}
             />
@@ -305,7 +297,7 @@ const normalizedMangas=mangas.map(item => ({
                     {activeManga.originalLanguage ?? 'Unknown'}
                   </span>
                 </div>
-                <h1
+                <h2
                   className={`text-xl sm:text-3xl lg:text-5xl font-bold mb-4 lg:mb-6 leading-tight transition-all duration-0 ${isDark ? 'text-white' : 'text-black'
                     }`}
                 >
@@ -315,14 +307,13 @@ const normalizedMangas=mangas.map(item => ({
                     </span>
                     <span className="absolute -bottom-2 lg:-bottom-3 left-0 h-2 lg:h-3 w-16 lg:w-24 bg-purple-800 z-0" />
                   </span>
-                </h1>
+                </h2>
                 <p className={`text-[11px] line-clamp-3 sm:text-sm lg:text-base mb-6 lg:mb-8 max-w-xl lg:max-w-2xl transition-all duration-0 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
                   {activeManga.description}
                 </p>
                 <div className="flex flex-wrap gap-3 lg:gap-4">
                   <Link
                     href={`/manga/${activeManga.id}/chapters`}
-                    prefetch={true}
                     onClick={() => handleMangaClicked(activeManga)}
                     className={`px-3 lg:px-6 py-2 lg:py-3 font-medium rounded-sm transition-colors duration-0 text-[11px] sm:text-sm lg:text-base inline-block ${isDark ? 'bg-white text-black hover:bg-gray-200' : 'bg-black text-white hover:bg-gray-800'
                       }`}
@@ -349,7 +340,6 @@ const normalizedMangas=mangas.map(item => ({
               {/* Mobile Image and stuff */}
               <Link
                 href={`/manga/${activeManga.id}/chapters`}
-                prefetch={true}
                 onClick={() => handleMangaClicked(activeManga)}
                 className="absolute top-[55px] right-6 md:top-[85px] md:right-10 lg:right-3 w-[100px] h-40 md:h-60 md:w-[170px] lg:hidden z-30 transition-all duration-500 block"
                 style={{ boxShadow: '0 20px 40px rgba(0,0,0,0.5), 0 0 30px rgba(0,0,0,0.3)' }}
@@ -361,7 +351,6 @@ const normalizedMangas=mangas.map(item => ({
                     width={300}
                     height={450}
                     priority
-                    blurDataURL={getBlurDataURL()}
                     loading="eager"
                     sizes="100px"
                     decoding="async"
@@ -374,7 +363,6 @@ const normalizedMangas=mangas.map(item => ({
               <div className="hidden lg:block lg:w-2/5 h-full relative">
                 <Link
                   href={`/manga/${activeManga.id}/chapters`}
-                  prefetch={true}
                   onClick={() => handleMangaClicked(activeManga)}
                   className="absolute top-1/2 -translate-y-[44%] right-10 w-48  h-[280px] xl:right-16 xl:w-64 xl:h-[360px] z-30 transition-all duration-500 block"
                   style={{ boxShadow: '0 20px 40px rgba(0,0,0,0.5), 0 0 30px rgba(0,0,0,0.3)' }}
@@ -386,7 +374,6 @@ const normalizedMangas=mangas.map(item => ({
                       width={300}
                       height={450}
                       priority
-                      blurDataURL={getBlurDataURL()}
                       loading="eager"
                       sizes="256px"
                       decoding="async"

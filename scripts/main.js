@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import {pathToFileURL } from 'node:url';
 import path from 'node:path';
 import sharp from 'sharp';
-import cv from '@techstark/opencv-js';
+import cv from './opencv.cjs';
 import clipper from 'js-clipper';
 import * as ort from 'onnxruntime-web';
 
@@ -241,12 +241,17 @@ function getRotateCropImage(imageRaw, points) {
     dst_rot = new cv.Mat();
     const M_rot = cv.getRotationMatrix2D(new cv.Point(dst.cols / 2, dst.cols / 2), 90, 1);
     cv.warpAffine(dst, dst_rot, M_rot, new cv.Size(dst.rows, dst.cols), cv.INTER_CUBIC, cv.BORDER_REPLICATE, new cv.Scalar());
+    M_rot.delete();
     dst.delete();
   }
+  M.delete();
   src.delete();
   srcTri.delete();
   dstTri.delete();
-  return cvImshow(dst_rot);
+  // cvImshow copies the pixels, so the Mat can be freed afterwards
+  const cropped = cvImshow(dst_rot);
+  dst_rot.delete();
+  return cropped;
 }
 
 function unclip(box, unclip_ratio = 1.5) {
@@ -316,11 +321,14 @@ class Detection extends ModelBase {
     const [w, h] = [image.width, image.height];
     const [rx, ry] = [sourceImage.width / w, sourceImage.height / h];
     for (let i = 0; i < contours.size(); i++) {
-      const { points, sside } = getMiniBoxes(contours.get(i));
+      const contour = contours.get(i);
+      const { points, sside } = getMiniBoxes(contour);
+      contour.delete();
       if (sside < this.minSize || sside > this.maxSize) continue;
       const clipBox = unclip(points, this.unclipRatio);
       const boxMap = cv.matFromArray(clipBox.length / 2, 1, cv.CV_32SC2, clipBox);
       const resultObj = getMiniBoxes(boxMap);
+      boxMap.delete();
       if (resultObj.sside < this.minSize + 2) continue;
       const box = resultObj.points.map(p => [p[0] * rx, p[1] * ry]);
       const box1 = orderPointsClockwise(box).map(item => [

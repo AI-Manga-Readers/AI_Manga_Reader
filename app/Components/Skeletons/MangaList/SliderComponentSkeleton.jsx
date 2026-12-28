@@ -68,14 +68,14 @@ export default function SliderComponentSkeleton() {
                 <SkeletonShimmer className="h-5 w-5 rounded-full ml-2"/>
                 <SkeletonShimmer className="h-3 w-16 rounded ml-2" />
               </div>
-              <h1
+              <h2
                 className={`text-xl sm:text-3xl lg:text-5xl font-bold mb-4 lg:mb-6 leading-tight transition-all duration-0 ${isDark ? 'text-white' : 'text-black'}`}
               >
                 <span className="block relative">
                   <SkeletonShimmer className="h-8 sm:h-12 lg:h-16 w-full max-w-md rounded relative line-clamp-1 xl:line-clamp-none z-10" />
                   <div className="absolute -bottom-2 lg:-bottom-3 left-0 h-2 lg:h-3 w-16 lg:w-24 bg-purple-800 z-0" />
                 </span>
-              </h1>
+              </h2>
               <div className={`text-[11px] line-clamp-3 sm:text-sm lg:text-base mb-6 lg:mb-8 max-w-xl lg:max-w-2xl transition-all duration-0 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
                 <SkeletonShimmer className="h-4 w-full rounded mb-2" />
                 <SkeletonShimmer className="h-4 w-4/5 rounded mb-2" />

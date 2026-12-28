@@ -174,7 +174,7 @@ export async function GET() {
                 total: comments.length,
                 timestamp: new Date().toISOString(),
                 source: 'MangaDex Forums Latest Activity',
-            });
+            }, { headers: { 'Cache-Control': 'public, s-maxage=600, stale-while-revalidate=3600' } });
 
         } catch (error: any) {
             console.error(`Attempt ${attempt} failed:`, error.message);

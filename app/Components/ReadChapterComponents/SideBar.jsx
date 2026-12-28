@@ -9,7 +9,7 @@ import React, {
 import CollapsedSideBarStrip from './SideBarModules/CollapsedSideBarStrip';
 import { useManga } from '../../providers/MangaContext';
 import { langFullNames } from '@/app/constants/Flags';
-import Image from 'next/image';
+import Image from '@/app/Components/MangaImage';
 import {
   ChevronDown,
   BookOpen,
@@ -24,7 +24,22 @@ import {
 } from 'lucide-react';
 import StableFlag from '../../Components/StableFlag';
 import ChaptersQuickSelect from './SideBarModules/ChaptersQuickSelect';
-import Link from 'next/link';
+import Link from '@/app/Components/IntentLink';
+
+// Defined once, outside SideBar: creating it during render reloaded the cover on every update.
+const CoverImage = memo(({ src, alt, className }) => (
+  <Image
+    src={src}
+    alt={alt}
+    width={200}
+    height={300}
+    className={className}
+    onError={(e) => {
+      e.currentTarget.src = '/placeholder.jpg';
+    }}
+  />
+));
+CoverImage.displayName = "CoverImage"
 
 const SideBar = ({
   isCollapsed,
@@ -187,20 +202,6 @@ const SideBar = ({
     setSelectedLanguage(newLanguage);
     setLanguageDropdownOpen(false);
   }, [setSelectedLanguage]);
-
-  const CoverImage = memo(({ src, alt, className }) => (
-    <Image
-      src={src}
-      alt={alt}
-      width={200}
-      height={300}
-      className={className}
-      onError={(e) => {
-        e.target.src = '/placeholder-cover.png';
-      }}
-    />
-  ));
-  CoverImage.displayName = "CoverImage"
 
   const coverImageProps = useMemo(() => ({
     src: mangaInfo.coverImageUrl,
@@ -370,7 +371,6 @@ const SideBar = ({
                     <Link
                       key={index}
                       href={`/manga/${mangaInfo.id}/chapter/${targetChapter.id}/read`}
-                      prefetch={true}
                       onClick={(e) => {
                         e.nativeEvent?.stopImmediatePropagation();
                         handleLanguageChange(lang);
@@ -543,7 +543,6 @@ const SideBar = ({
             {/* Manga Details */}
             <Link
               href={`/manga/${mangaInfo.id}/chapters`}
-              prefetch={true}
               className={`w-full flex items-center gap-2 p-2 rounded-lg transition-all duration-0 md:p-3 md:text-sm
                 ${isDark
                   ? 'text-slate-300 hover:text-white hover:bg-slate-800/60'

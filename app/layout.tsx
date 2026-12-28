@@ -2,7 +2,6 @@
 import React, { Suspense } from "react";
 import TanstackProvider from "@/app/providers/TanstackProvider";
 import { MangaProvider } from "@/app/providers/MangaContext";
-import LoadingSpinner from "./Components/LoadingSpinner";
 import "./globals.css";
 import TopNavbar from "./Components/TopNavbar";
 import { ThemeProviderClient } from "./providers/ThemeProviderClient";
@@ -10,24 +9,26 @@ import { PreferencesProvider } from "./providers/PreferencesContext";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import dynamic from "next/dynamic";
 import {getMeasurementId} from "./lib/gtag"
+import { pageMetadata, SITE_URL } from "./lib/seo";
+import { SITE_NAME } from "./util/pageTitles";
 import { Analytics } from "@vercel/analytics/next"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 // Dynamic import with proper loading state
 const AnalyticsClient = dynamic(() => import("./Components/AnalyticsClient"));
 
-const BASE_URL = "https://ai-mangareader.vercel.app";
-const SITE_NAME = "AI Manga Reader";
 const DEFAULT_TITLE = "AI Manga Reader — Read Manga, Manhwa & Manhua with OCR & TTS";
 const DEFAULT_DESCRIPTION =
   "AI Manga Reader: Browse, read, translate and listen to manga, manhwa and manhua. OCR translations, TTS, MangaDex integration, Latest Activity feed, and multiple reading modes.";
 
 export const metadata = {
-  metadataBase: new URL(BASE_URL),
+  // Its own address as canonical, share image and previews. Pages with a title of their own
+  // replace these with their own pageMetadata.
+  ...pageMetadata({ title: DEFAULT_TITLE, description: DEFAULT_DESCRIPTION }),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: DEFAULT_TITLE,
     template: '%s | AI Manga Reader',
   },
-  description: DEFAULT_DESCRIPTION,
   keywords: "manga, manhwa, manhua, manga reader, OCR, translation, TTS, MangaDex, read manga online, manga list",
   authors: [{ name: "AI Manga Reader" }],
   creator: "AI Manga Reader",
@@ -36,29 +37,6 @@ export const metadata = {
     email: false,
     address: false,
     telephone: false,
-  },
-  openGraph: {
-    type: "website",
-    locale: "en_US",
-    url: BASE_URL,
-    siteName: SITE_NAME,
-    title: DEFAULT_TITLE,
-    description: DEFAULT_DESCRIPTION,
-    images: [
-      {
-        url: `${BASE_URL}/logo.svg`,
-        width: 1200,
-        height: 630,
-        alt: "AI Manga Reader — Read and Translate Manga",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: DEFAULT_TITLE,
-    description: DEFAULT_DESCRIPTION,
-    site: "@AIMangaReader",
-    images: [`${BASE_URL}/logo.svg`],
   },
   robots: {
     index: true,
@@ -73,15 +51,9 @@ export const metadata = {
   },
   icons: {
     icon: '/logo.svg',
-    apple: '/logo.svg',
+    apple: '/apple-icon-180x180.png',
   },
   manifest: '/site.webmanifest',
-  alternates: {
-    canonical: BASE_URL,
-    languages: {
-      'en-US': BASE_URL,
-    },
-  },
 };
 
 export default function RootLayout({
@@ -92,7 +64,7 @@ export default function RootLayout({
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    url: BASE_URL,
+    url: SITE_URL,
     name: SITE_NAME,
     description: DEFAULT_DESCRIPTION,
     publisher: {
@@ -101,7 +73,7 @@ export default function RootLayout({
     },
     potentialAction: {
       "@type": "SearchAction",
-      target: `${BASE_URL}/search?q={search_term_string}`,
+      target: `${SITE_URL}/search?query={search_term_string}`,
       "query-input": "required name=search_term_string",
     },
   };
@@ -109,14 +81,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
-        {/* DNS prefetch for external domains */}
-        <link rel="dns-prefetch" href="https://mangadex.org" />
-        <link rel="dns-prefetch" href="https://uploads.mangadex.org" />
-        <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
         <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
-        
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
 
         {/* JSON-LD structured data */}
         <script
@@ -125,19 +90,23 @@ export default function RootLayout({
         />
       </head>
       <body cz-shortcut-listen="true">
-        <Suspense fallback={<LoadingSpinner text="Please Wait..." />}>
-          <TanstackProvider>
-            <MangaProvider>
-              <ThemeProviderClient>
-                <PreferencesProvider>
-                  <TopNavbar />
+        {/* No Suspense around the whole page: it sent an empty loading screen with a success
+            status before the page was known, so missing manga never returned a 404. */}
+        <TanstackProvider>
+          <MangaProvider>
+            <ThemeProviderClient>
+              <PreferencesProvider>
+                <TopNavbar />
+                {/* Its own boundary: it reads the URL query, which otherwise turned every
+                    prebuilt page into an empty loading screen. */}
+                <Suspense fallback={null}>
                   <AnalyticsClient />
-                  {children}
-                </PreferencesProvider>
-              </ThemeProviderClient>
-            </MangaProvider>
-          </TanstackProvider>
-        </Suspense>
+                </Suspense>
+                {children}
+              </PreferencesProvider>
+            </ThemeProviderClient>
+          </MangaProvider>
+        </TanstackProvider>
         <Analytics/>
         <SpeedInsights/>
         <GoogleAnalytics gaId={getMeasurementId()} />

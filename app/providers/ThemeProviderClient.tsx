@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState, ReactNode } from "react";
+import React, { useCallback, useEffect, useMemo, useState, ReactNode } from "react";
 import { ThemeContext } from "./ThemeContext";
 
 interface ThemeProviderClientProps {
@@ -29,11 +29,12 @@ export const ThemeProviderClient: React.FC<ThemeProviderClientProps> = ({
     }
   }, [theme, mounted]);
 
-  const toggleTheme = () => {
+  const toggleTheme = useCallback(() => {
     setTheme((prev) => (prev === "light" ? "dark" : "light"));
-  };
+  }, []);
+  const value = useMemo(() => ({ theme, toggleTheme, mounted }), [theme, toggleTheme, mounted]);
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, mounted }}>
+    <ThemeContext.Provider value={value}>
       <div
         className={` transition-colors duration-0 ${theme === "dark" ? "text-white bg-[#070920]" : "text-black bg-white"}`}
         style={{

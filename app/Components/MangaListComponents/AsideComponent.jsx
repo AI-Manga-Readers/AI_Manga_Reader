@@ -9,12 +9,12 @@ import {
   MessageCircle,
   UserPlus,
 } from "lucide-react";
-import Image from "next/image";
+import Image from "@/app/Components/MangaImage";
 import AsideComponentSkeleton from "../Skeletons/MangaList/AsideComponentSkeleton";
 import { useMangaFetch } from "../../hooks/useMangaFetch";
 import { useManga } from "../../providers/MangaContext";
 import { useTheme } from "../../providers/ThemeContext";
-import Link from "next/link";
+import Link from "@/app/Components/IntentLink";
 
 // Create a standalone utility function (not a hook)
 const getNormalizedMangaTitle = (manga, options = {}) => {
@@ -252,7 +252,6 @@ const isError = queries.some(q => q.isError && !q.data);
           return (
             <Link
               key={manga.id}
-              prefetch={true}
               href={`/manga/${manga.id}/chapters`}
               onClick={() => handleMangaClicked(manga)}
               onKeyDown={(e) => {
@@ -284,7 +283,6 @@ const isError = queries.some(q => q.isError && !q.data);
                   className="w-full h-full object-cover transition-transform duration-300"
                   loading="lazy"
                   decoding="async"
-                  onError={() => "/placeholder.jpg"}
                 />
               </div>
 

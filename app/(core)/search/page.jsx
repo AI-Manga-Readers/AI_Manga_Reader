@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useEffect, useMemo, useCallback,memo } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef, memo } from "react";
 import { useTheme } from "../../providers/ThemeContext";
 import { AlertCircleIcon, RouteOff } from "lucide-react";
 
@@ -9,6 +9,7 @@ import BottomPagination from "../../Components/SearchPageComponents/BottomPagina
 import SearchMangaCardSkeleton from "../../Components/Skeletons/SearchPage/SearchMangaCardSkeleton";
 import SearchMangaListSkeleton from "../../Components/Skeletons/SearchPage/SearchMangaListSkeleton";
 import { useMangaFilters } from '../../hooks/useMangaFilters'; // ADDED
+import { getFromStorage, saveToStorage } from '../../util/MangaList/cache';
 
 const SearchPage = React.memo(() => {
   const { theme } = useTheme();
@@ -31,12 +32,15 @@ const SearchPage = React.memo(() => {
   const ITEMS_PER_PAGE = 24;
 
   // Fetch manga data (same as yours)
+  const latestQuery = useRef(null);
   const fetchMangaData = useCallback(async (query) => {
+    latestQuery.current = query;
+    const isOutdated = () => latestQuery.current !== query; // a newer search has started
     setIsLoading(true);
     setError(null);
     try {
-      const cacheKey = `manga_search_${query}`;
-      const cachedData = getFromCache(cacheKey);
+      const cacheKey = `manga_search_v2_${query}`;
+      const cachedData = getFromStorage(cacheKey);
       if (cachedData) {
         setSearchResults(cachedData);
         setFilteredResults(cachedData);
@@ -46,6 +50,7 @@ const SearchPage = React.memo(() => {
       const response = await fetch(`/api/manga/titles?title=${encodeURIComponent(query)}`);
       if (!response.ok) throw new Error(`API error: ${response.status}`);
       const data = await response.json();
+      if (isOutdated()) return;
       if (!data.data || data.data.length === 0) {
         setSearchResults([]);
         setFilteredResults([]);
@@ -55,13 +60,14 @@ const SearchPage = React.memo(() => {
       }
       setSearchResults(data.data);        // store original raw results
       setFilteredResults(data.data);      // default filtered view
-      saveToCache(cacheKey, data.data);
+      saveToStorage(cacheKey, data.data);
       setCurrentPage(1);
     } catch (err) {
+      if (isOutdated()) return;
       console.error("Error fetching manga:", err);
       setError(err.message ?? "Failed to fetch manga data");
     } finally {
-      setIsLoading(false);
+      if (!isOutdated()) setIsLoading(false);
     }
   }, []);
 
@@ -171,10 +177,6 @@ const SearchPage = React.memo(() => {
   const clearAllFilters = () => {
     setActiveFilters({ rating: [], status: [], year: [], genres: [], sortBy: "", publicationType: [], language: [], demographic: [] });
   };
-
-  // Cache helpers (same as you had)
-  const getFromCache = (key) => { try { const data = localStorage.getItem(key); return data ? JSON.parse(data) : null; } catch (e) { console.error(e); return null; } };
-  const saveToCache = (key, data) => { try { const serializedData = JSON.stringify(data); const dataSize = new Blob([serializedData]).size; if (dataSize > 4 * 1024 * 1024) return false; const cacheKeys = Object.keys(localStorage).filter((k) => k.startsWith("manga_")); if (cacheKeys.length > 10) { cacheKeys.sort((a, b) => { const timeA = localStorage.getItem(`${a}_timestamp`) ?? 0; const timeB = localStorage.getItem(`${b}_timestamp`) ?? 0; return timeA - timeB; }); for (let i = 0; i < cacheKeys.length - 9; i++) { localStorage.removeItem(cacheKeys[i]); localStorage.removeItem(`${cacheKeys[i]}_timestamp`); } } localStorage.setItem(key, serializedData); localStorage.setItem(`${key}_timestamp`, Date.now()); return true; } catch (error) { console.error("Cache save error:", error); return false; } };
 
   // Pagination (unchanged)
   const totalPages = Math.ceil(filteredResults.length / ITEMS_PER_PAGE);

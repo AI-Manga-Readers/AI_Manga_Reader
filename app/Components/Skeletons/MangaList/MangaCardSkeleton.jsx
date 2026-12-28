@@ -60,10 +60,10 @@ export default function MangaCardSkeleton() {
                 <div
                   className={`absolute z-50 inset-x-0 bottom-0 ${isDark ? "bg-gradient-to-t from-black via-gray-900 to-transparent" : "bg-gradient-to-t from-gray-900/80 via-gray-800/50 to-transparent"} p-2 sm:p-4`}
                 >
-                  <h1 className="flex flex-row w-full font-bold items-center gap-3 sm:items-start justify-center text-[7px] sm:text-xs tracking-[2px] text-white">
+                  <h3 className="flex flex-row w-full font-bold items-center gap-3 sm:items-start justify-center text-[7px] sm:text-xs tracking-[2px] text-white">
                     <SkeletonShimmer className="h-3 w-7 rounded-lg" />
                     <SkeletonShimmer className="h-2 sm:h-3 w-24 sm:w-32 rounded" />
-                  </h1>
+                  </h3>
                 </div>
                 <div className="absolute inset-0 h-7 sm:h-[38px] rounded-t-[12px] backdrop-blur-[2px] z-10" />
                 <div className={`relative z-20 h-[29px] md:h-[39px] -ml-1 -mt-1 w-[60%] -skew-x-[40deg] rounded-br-[10px] ${isDark ? "bg-[#060111] shadow-[-10px_-10px_0_0_#060111]" : "bg-white shadow-[-10px_-10px_0_0_rgb(255,255,255)]"} before:absolute before:right-[-2px] before:top-0 before:h-[12px] before:w-[70px] sm:before:w-[129px] before:rounded-tl-[11px]`} />

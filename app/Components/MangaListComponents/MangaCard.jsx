@@ -1,6 +1,6 @@
 'use client';
-import Image from 'next/image';
-import React, { useCallback, useState, useMemo, Suspense, useEffect, useRef } from 'react';
+import Image from '@/app/Components/MangaImage';
+import React, { useCallback, useState, useMemo, Suspense, useEffect, useRef, useSyncExternalStore, startTransition } from 'react';
 import { getRatingColor } from '../../constants/Flags';
 import { Star, MessageSquareText, Heart as HeartIcon, Flame, Activity } from 'lucide-react';
 import MangaCardSkeleton from '../Skeletons/MangaList/MangaCardSkeleton';
@@ -10,14 +10,38 @@ import StableFlag from '../StableFlag';
 import { useManga } from '../../providers/MangaContext';
 import { useTheme } from '../../providers/ThemeContext';
 import useInView from "../../hooks/useInView";
-import Link from 'next/link';
+import Link from '@/app/Components/IntentLink';
 import { useMangaFilters, useFilterStats } from '../../hooks/useMangaFilters';
-import { getBlurDataURL } from "../../util/imageOptimization"
 import { useMangaTitle } from '../../hooks/useMangaTitle';
+
+const FIRST_CARDS = 8;
+let listWasShown = false;
+const subscribeToNothing = () => () => {};
+
+/**
+ * Opening the list from another page draws only the visible cards first, because drawing all
+ * of them froze the click. The prebuilt page and later visits get every card at once: search
+ * engines read the former, and Back needs the full height to restore the scroll position.
+ */
+const useShowAllCards = () => {
+    const isPrebuiltPage = useSyncExternalStore(subscribeToNothing, () => false, () => true);
+    const [showAll, setShowAll] = useState(isPrebuiltPage || listWasShown);
+    useEffect(() => {
+        listWasShown = true;
+        // Two frames: the first cards must be on screen before the rest are drawn.
+        let frame = requestAnimationFrame(() => {
+            frame = requestAnimationFrame(() => startTransition(() => setShowAll(true)));
+        });
+        return () => cancelAnimationFrame(frame);
+    }, []);
+    return showAll;
+};
+
 const MangaCard = React.memo(() => {
     const { theme } = useTheme();
     const isDark = theme === "dark";
     const { data, isLoading, isError, error, isFetching } = useMangaFetch('latest', 1);
+    const showAllCards = useShowAllCards();
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(20);
 
@@ -133,7 +157,7 @@ const MangaCard = React.memo(() => {
                     // Granular Suspense for grid (streams cards, improves SI)
                     <Suspense fallback={<div className="grid w-full gap-2 sm:gap-4 grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 h-64" />}>
                         <div className="grid w-full gap-2 p-0.5 sm:gap-4  grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 contain-paint">
-                            {stableMangas.map((manga, index) => (
+                            {(showAllCards ? stableMangas : stableMangas.slice(0, FIRST_CARDS)).map((manga, index) => (
                                 <Card
                                     isDark={isDark}
                                     manga={manga}
@@ -219,7 +243,6 @@ const Card = React.memo(({ manga, handleMangaClicked, isDark, priority = false }
         <Link
             ref={ref}
             href={`/manga/${manga.id}/chapters`}
-            prefetch={true}
             onClick={handleClick}
             className={`manga-card group transform  transition-all duration-300 ease-in-out cursor-pointer w-full flex justify-center items-start ${inView ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10"}`}
         >
@@ -235,8 +258,6 @@ const Card = React.memo(({ manga, handleMangaClicked, isDark, priority = false }
                         alt={title}
                         fill
                         className="absolute inset-0 mt-6 sm:mt-9 w-full h-full object-fill"
-                        placeholder="blur"
-                        blurDataURL={getBlurDataURL()}
                         priority={priority}
                         loading={priority ? 'eager' : 'lazy'}
                         sizes="(max-width: 640px) 158px, (max-width: 1024px) 250px, 300px"
@@ -247,10 +268,10 @@ const Card = React.memo(({ manga, handleMangaClicked, isDark, priority = false }
                     <div
                         className={`absolute inset-x-0 bottom-0 ${isDark ? "bg-gradient-to-t from-black to-transparent" : "bg-gradient-to-t from-gray-900/80 to-transparent"}  p-2 sm:p-4`}
                     >
-                        <h1 className="flex flex-row w-full font-bold items-center gap-3 sm:items-start justify-center text-[9px]  sm:text-xs tracking-[2px] text-white">
+                        <h3 className="flex flex-row w-full font-bold items-center gap-3 sm:items-start justify-center text-[9px]  sm:text-xs tracking-[2px] text-white">
                             <StableFlag className="w-4 sm:w-7" code={manga.originalLanguage ?? 'UN'} />
                             {memoizedData.truncatedTitle}
-                        </h1>
+                        </h3>
                     </div>
                     <div className="absolute inset-0 h-7 sm:h-[38px] rounded-t-xl backdrop-blur-[2px] z-10" />
                     <div className={`relative z-20 h-[29px] md:h-[39px] -ml-3 -mt-1 w-[63%]  -skew-x-[40deg] rounded-br-xl ${isDark ? "bg-[#060111]" : "bg-white"}`} />

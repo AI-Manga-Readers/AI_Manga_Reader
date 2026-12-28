@@ -3,12 +3,12 @@ import { Heart, BookOpen } from "lucide-react";
 import { useState } from "react";
 import { langFullNames } from "../../constants/Flags";
 import ConfirmationDialog from "./ConfirmationDialog";
-import Image from "next/image";
-import Link from "next/link";
+import Image from "@/app/Components/MangaImage";
+import Link from "@/app/Components/IntentLink";
 
 function FavoriteCard({ mangaInfo, chapterInfo, onMangaClick, addToFavorite, isDark }) {
     const [showConfirm, setShowConfirm] = useState(false);
-    const [imageSrc, setImageSrc] = useState(chapterInfo[0]?.url ?? mangaInfo.coverImageUrl ?? "./placeholder.jpg");
+    const [imageSrc, setImageSrc] = useState(chapterInfo[0]?.url ?? mangaInfo.coverImageUrl ?? "/placeholder.jpg");
     const handleRemoveClick = (e) => {
         e.stopPropagation();
         setShowConfirm(true);
@@ -32,7 +32,6 @@ function FavoriteCard({ mangaInfo, chapterInfo, onMangaClick, addToFavorite, isD
                 {/* {console.log(chapterInfo)} */}
                 <Link
                     href={`/manga/${mangaInfo.id}/chapter/${chapterInfo[0].id}/read`}
-                    prefetch={true}
                     onClick={() => onMangaClick(mangaInfo,chapterInfo[0])}
                     className="relative h-auto w-full overflow-hidden"
                 >

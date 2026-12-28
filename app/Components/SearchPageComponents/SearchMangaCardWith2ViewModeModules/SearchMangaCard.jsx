@@ -1,10 +1,9 @@
 import React, { memo, useMemo } from "react";
 import { Star, BookOpen } from "lucide-react";
-import { langToCountry } from "../../../constants/Flags"
 import StableFlag from "../../StableFlag";
 import useInView from "@/app/hooks/useInView";
-import Image from "next/image";
-import Link from "next/link";
+import Image from "@/app/Components/MangaImage";
+import Link from "@/app/Components/IntentLink";
 
 const contentRatingStyles = {
   safe: "bg-emerald-600 text-emerald-50",
@@ -77,7 +76,6 @@ const SearchMangaCard = ({
   return (
     <Link
       href={`/manga/${manga?.id}/chapters`}
-      prefetch={true}
       ref={ref}
       className={`group relative w-full transform transition-all rounded-xl overflow-hidden  duration-500  max-w-sm mx-auto cursor-pointer ${inView
         ? "opacity-100 translate-y-0"
@@ -95,9 +93,8 @@ const SearchMangaCard = ({
           <Image
             width={300}
             height={300}
-            src={manga.coverImageUrl ?? "./placeholder.jpg"}
+            src={manga.coverImageUrl ?? "/placeholder.jpg"}
             alt={manga.title}
-            blurDataURL="./placeholder.jpg"
             className="w-full h-full object-fill transition-transform duration-700 ease-out group-hover:scale-110"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-black/20" />
@@ -113,7 +110,7 @@ const SearchMangaCard = ({
         {/* Title - Always visible */}
         <div className="absolute bottom-0 left-0 right-0 p-3 z-20 flex flex-row whitespace-break-spaces items-center gap-2">
           <div className={`shadow-lg p-0.5 min-w-fit ${isDark ? 'bg-black/20' : ''}`}>
-            <StableFlag code={langToCountry[manga.originalLanguage ?? "UN"]} className="h-auto w-7" />
+            <StableFlag code={manga.originalLanguage ?? "UN"} className="h-auto w-7" />
           </div>
           <h3 className="text-white  w-full text-sm font-semibold leading-tight mb-0.5 line-clamp-2 drop-shadow-lg">
             {manga.title}

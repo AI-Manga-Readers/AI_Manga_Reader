@@ -252,7 +252,7 @@ function TabsAndSections({ manga, chapters = [], chaptersLoading = false, handle
               Read or Buy
             </h3>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-              {Object.entries(memoManga.links).map(([key, link], index) => (
+              {Object.entries(memoManga.links ?? {}).map(([key, link], index) => (
                 key !== 'kt' && (
                   <a
                     key={index}
@@ -282,10 +282,10 @@ function TabsAndSections({ manga, chapters = [], chaptersLoading = false, handle
             </h3>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
               {['mu', 'ap', 'al', 'mal'].map((key, index) => (
-                memoManga.links[key] && (
+                memoManga.links?.[key] && (
                   <a
                     key={index}
-                    href={getFullLink(key, memoManga.links[key])}
+                    href={getFullLink(key, memoManga.links?.[key])}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={`backdrop-blur-md rounded px-3 py-2 flex items-center transition-all duration-0 ${isDark

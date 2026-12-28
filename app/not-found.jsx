@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "./providers/ThemeContext";
-import Link from "next/link"
+import Link from "@/app/Components/IntentLink"
 export default function Custom404() {
   const router = useRouter();
   const { theme } = useTheme();
@@ -138,7 +138,6 @@ export default function Custom404() {
               <div className="space-x-3 flex flex-row justify-center items-center flex-wrap sm:space-y-4 sm:space-x-0">
                 <Link
                   href={"/manga-list"}
-                  prefetch={true}
                   className={` w-fit md:w-full flex items-center justify-center gap-2 sm:gap-3 py-3 sm:py-4 px-4 sm:px-6 backdrop-blur-md border rounded-lg font-semibold text-white
                     transition duration-300 ease-in-out
                     ${isDark

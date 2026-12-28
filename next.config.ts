@@ -20,44 +20,33 @@ const nextConfig: NextConfig = {
     optimizeCss: true,
     optimizePackageImports: ['lucide-react'],
   },
-  images: {
-    formats: ['image/avif', 'image/webp'],
-    deviceSizes: [640, 750, 828, 1080, 1200, 1920],
-    imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
-    minimumCacheTTL: 86400, // 24 hours
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'cmdxd98sb0x3yprd.mangadex.network',
-      },
-      {
-        protocol: 'https',
-        hostname: 'mangadex.org',
-      },
-      {
-        protocol: 'https',
-        hostname: 'og.mangadex.org'
-      },
-      {
-        protocol: "https",
-        hostname: "uploads.mangadex.org"
-      },
-      {
-        protocol: "https",
-        hostname: "forums.mangadex.org"
-      }
-    ],
-  },
-  
+  // Images are served by app/api/img. This makes sure nothing can fall back to the
+  // Vercel image optimizer and its monthly transformation limit.
+  images: { unoptimized: true },
+
+  // Crawlers get the title and preview in the first HTML they receive, and a real 404 for
+  // manga that do not exist. Everyone else gets the page at once and these follow.
+  htmlLimitedBots: /bot\b|crawler|spider|-Google|Google-|Lighthouse|Slurp|facebookexternalhit|facebookcatalog|WhatsApp|SkypeUriPreview|BingPreview|Yeti|baidu|yandex|sogou|ia_archiver|embed|preview/i,
+
   // Add performance headers
   async headers() {
     return [
       {
-        source: '/api/manga/:path*',
+        // API routes set their own cache headers, so that errors are never cached.
+        source: '/flags/:path*',
         headers: [
           {
             key: 'Cache-Control',
-            value: 'public, s-maxage=3600, stale-while-revalidate=86400',
+            value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
+      {
+        source: '/:file(logo.svg|placeholder.jpg|og.png|.*icon-.*\\.png)',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=86400, stale-while-revalidate=604800',
           },
         ],
       },

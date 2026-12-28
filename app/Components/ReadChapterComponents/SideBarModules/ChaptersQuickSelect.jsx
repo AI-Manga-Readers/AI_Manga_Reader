@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { BookOpen, File, Search, ArrowUpDown } from 'lucide-react';
-import Link from 'next/link';
+import Link from '@/app/Components/IntentLink';
 
 function ChaptersQuickSelect({
   chapterInfo,
@@ -143,7 +143,6 @@ function ChaptersQuickSelect({
             >
               <Link
                 href={`/manga/${mangaId}/chapter/${chapter.id}/read`}
-                prefetch={true}
                 onClick={(e) => {
                   e.nativeEvent?.stopImmediatePropagation();
                   addToReadHistory(mangaInfo, chapter)

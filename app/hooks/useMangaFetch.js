@@ -1,12 +1,9 @@
 // hooks/useMangaFetch.js
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
 import {
   getFromStorage,
   saveToStorage,
   markAsFailed,
-  clearFailure,
-  isCacheStale,
   TYPE_TTL_SECONDS,
 } from '../util/MangaList/cache';
 
@@ -25,12 +22,7 @@ export const fetchMangaType = async (type, page) => {
 
   // Fetch fresh data
   try {
-    const res = await fetch(`/api/manga/${type}?page=${page}`, {
-      cache: 'no-store',
-      headers: {
-        'Cache-Control': 'no-cache',
-      },
-    });
+    const res = await fetch(`/api/manga/${type}`);
 
     if (!res.ok) {
       const errText = await res.text().catch(() => res.statusText);
@@ -52,26 +44,6 @@ export const useMangaFetch = (type, page) => {
   const ttlSeconds = TYPE_TTL_SECONDS[type] ?? TYPE_TTL_SECONDS.default;
   const ttlMs = ttlSeconds * 1000;
 
-  // Track if this is the initial mount
-  const isInitialMount = useRef(true);
-  const [shouldRefetch, setShouldRefetch] = useState(false);
-
-  // Check if cache is stale on mount
-  useEffect(() => {
-    if (isInitialMount.current) {
-      isInitialMount.current = false;
-      
-      // Check if we need to refetch in background
-      if (typeof window !== 'undefined') {
-        const isStale = isCacheStale(cacheKey, ttlMs);
-        if (isStale) {
-          // Delay refetch slightly to avoid blocking initial render
-          setTimeout(() => setShouldRefetch(true), 100);
-        }
-      }
-    }
-  }, [cacheKey, ttlMs]);
-
   const query = useQuery({
   queryKey: ['manga', type, page],
   queryFn: () => fetchMangaType(type, page),
@@ -79,7 +51,8 @@ export const useMangaFetch = (type, page) => {
   staleTime: ttlMs,
   gcTime: Math.max(ttlMs * 2, 1000 * 60 * 60),
   
-  refetchOnMount: false,
+  // Only refetches when older than staleTime, so fresh server data is not requested twice.
+  refetchOnMount: true,
   refetchOnWindowFocus: false,
   refetchOnReconnect: false,
   
@@ -89,7 +62,7 @@ export const useMangaFetch = (type, page) => {
   // CRITICAL: These prevent hydration issues
   initialData: () => {
     if (typeof window === 'undefined') return undefined;
-    return getFromStorage(cacheKey, ttlMs);
+    return getFromStorage(cacheKey, ttlMs) ?? undefined;
   },
   
   initialDataUpdatedAt: () => {
@@ -103,24 +76,10 @@ export const useMangaFetch = (type, page) => {
       return 0;
     }
   },
-         onError: (err) => {
-      markAsFailed(cacheKey, err);
-    },
-    onSuccess: (data) => {
-      clearFailure(cacheKey, data);
-    },
   // Add these to prevent suspense throwing
   throwOnError: false,
   notifyOnChangeProps: ['data', 'error'],
 });
-
-  // Background refetch if needed (won't trigger suspense)
-  useEffect(() => {
-  if (shouldRefetch && !query.isFetching) {
-    query.refetch();
-    setShouldRefetch(false);
-  }
-}, [shouldRefetch, query]);
 
 // Return modified query result to hide background loading
 return {

@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useMemo, useCallback, useEffect } from "react";
 import { Filter, Search, X, ChevronDown, Grid, List, Calendar, Globe2, Palette, Brush, Expand } from "lucide-react";
-import Image from "next/image";
+import Image from "@/app/Components/MangaImage";
 import StableFlag from "../StableFlag";
 import CoverArtsSkeleton from "../Skeletons/MangaChapters/CoverArtsSkeleton"
 function CoverArts({ manga, isDark = true }) {
@@ -193,12 +193,12 @@ function CoverArts({ manga, isDark = true }) {
           </div>
 
           <div className="space-y-1">
-            <h1
+            <h2
               className={`text-xl sm:text-2xl font-extrabold ${isDark ? "text-gray-100" : "text-gray-900"
                 }`}
             >
               COVER ARTS
-            </h1>
+            </h2>
             <div
               className={`flex items-center space-x-1.5 sm:space-x-2 ${isDark ? "text-white" : "text-gray-700"
                 } text-xs uppercase tracking-wider`}
@@ -429,13 +429,13 @@ function CoverArts({ manga, isDark = true }) {
               >
                 <div className="relative  rounded-2xl  w-full overflow-hidden">
                   <Image
-                    src={cover.imageUrl || "https://via.placeholder.com/300x400?text=No+Cover"}
+                    src={cover.thumbnailUrl || cover.imageUrl || "/placeholder.jpg"}
                     alt={`Volume ${cover.volume || 'Cover'}`}
                     width={300}
                     height={400}
                     className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-110"
                     onError={(e) => {
-                      e.currentTarget.src = "https://via.placeholder.com/300x400?text=No+Cover";
+                      e.currentTarget.src = "/placeholder.jpg";
                     }}
                   />
 

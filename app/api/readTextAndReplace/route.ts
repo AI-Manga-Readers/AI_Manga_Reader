@@ -3,6 +3,7 @@
 import { NextResponse, NextRequest } from "next/server";
 import path from "path";
 import fs from "fs";
+import { randomUUID } from "crypto";
 import sharp from "sharp";
 import OcrWrapper from "../../../scripts/index.js"; // Updated import
 
@@ -86,6 +87,16 @@ let globalOCR: OcrWrapper | null = null;
 let isInitializing = false;
 let initPromise: Promise<void> | null = null;
 
+// The OCR engine holds one language at a time, so overlapping reads could switch it mid-page.
+let ocrQueue: Promise<unknown> = Promise.resolve();
+function runExclusively<T>(task: () => Promise<T>): Promise<T> {
+  const result = ocrQueue.then(task);
+  ocrQueue = result.catch(() => undefined);
+  return result;
+}
+
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+
 function getMemoryUsage() {
   const usage = process.memoryUsage();
   return {
@@ -108,8 +119,9 @@ async function initializeOCR(language: string | undefined): Promise<void> {
   console.log("🚀 Initializing OCR with multi-language support...");
   const memBefore = getMemoryUsage();
 
-  globalOCR = new OcrWrapper();
-  await globalOCR.init(language || "en");
+  const ocr = new OcrWrapper();
+  await ocr.init(language || "en");
+  globalOCR = ocr; // only once it is ready, so a failed start can be retried
 
   const memAfter = getMemoryUsage();
   console.log(`✅ OCR initialized: ${memBefore.rss}MB -> ${memAfter.rss}MB`);
@@ -120,8 +132,11 @@ async function getOCRInstance(language: string): Promise<OcrWrapper> {
     if (!isInitializing) {
       isInitializing = true;
       initPromise = initializeOCR(language);
-      await initPromise;
-      isInitializing = false;
+      try {
+        await initPromise;
+      } finally {
+        isInitializing = false;
+      }
     } else if (initPromise) {
       await initPromise;
     }
@@ -192,7 +207,7 @@ async function enhanceImageForOCR(inputBuffer: Buffer): Promise<ProcessedImage> 
 
   const uploadDir = "/tmp";
   if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
-  const imagePath = path.join(uploadDir, `ocr_enhanced_${Date.now()}.jpg`);
+  const imagePath = path.join(uploadDir, `ocr_enhanced_${randomUUID()}.jpg`);
   fs.writeFileSync(imagePath, processedBuffer);
 
   const processingTime = Date.now() - start;
@@ -246,6 +261,13 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       }, { status: 400 });
     }
 
+    if (uploadedFile.size > MAX_UPLOAD_BYTES) {
+      return NextResponse.json<ResponsePayloadError>({
+        status: "error",
+        error: "Image is too large"
+      }, { status: 413 });
+    }
+
     console.log(`📁 Processing file: ${uploadedFile.name}, Type: ${uploadedFile.type}, Size: ${(uploadedFile.size / 1024 / 1024).toFixed(2)}MB`);
 
     const buffer = Buffer.from(await uploadedFile.arrayBuffer());
@@ -280,7 +302,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       console.log(`🔤 Starting OCR processing with language: ${language}...`);
 
       // Pass language to OCR
-      const ocrResult = await ocrInstance.readText(imagePath, language);
+      const ocrResult = await runExclusively(() => ocrInstance.readText(imagePath, language));
       const ocrDuration = Date.now() - ocrStart;
 
       console.log(`✅ OCR completed in ${ocrDuration}ms`);

@@ -276,12 +276,12 @@ return (
         {/* Results Info */}
         {searchQuery && (
           <div className="space-y-1">
-            <h1 className="text-lg sm:text-xl lg:text-2xl font-bold">
+            <h2 className="text-lg sm:text-xl lg:text-2xl font-bold">
               <span className={isDark ? "text-purple-400" : "text-purple-600"}>Results for </span>
               <span className={isDark ? "text-white" : "text-gray-900"}>{`"`}</span>
               <span className={isDark ? "text-gray-200" : "text-gray-700"}>{searchQuery}</span>
               <span className={isDark ? "text-white" : "text-gray-900"}>{`"`}</span>
-            </h1>
+            </h2>
             <p className={`${isDark ? 'text-gray-400' : 'text-gray-600'} text-sm`}>
               {filteredResults?.length ?? 0} {(filteredResults?.length ?? 0) === 1 ? "result" : "results"} found
             </p>

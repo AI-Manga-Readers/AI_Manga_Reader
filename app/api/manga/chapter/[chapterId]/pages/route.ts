@@ -1,48 +1,36 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from 'next/server';
-import axios from 'axios';
+import { cachedJson, errorJson } from '../../../../../lib/apiResponse';
+import { getAtHomeServer } from '../../../../../lib/mangadex/atHome';
+import { UUID_PATTERN } from '../../../../../lib/mangadex/client';
+
 export async function GET(
-  request: Request,
+  _request: Request,
   { params }: { params: Promise<{ chapterId: string }> }
 ) {
-  const { chapterId } = await params
+  const { chapterId } = await params;
+  if (!UUID_PATTERN.test(chapterId)) {
+    return NextResponse.json({ error: 'Invalid chapter ID' }, { status: 400 });
+  }
+
   try {
-    console.log('Fetching pages for chapterId:', chapterId);
-    const response = await axios.get(
-      `https://api.mangadex.org/at-home/server/${chapterId}`
-    );
+    const { chapter } = await getAtHomeServer(chapterId);
+    // MangaDex page addresses expire after about 15 minutes. These do not: the image route
+    // looks up the current server itself, so this response is safe to cache.
+    const pageUrls = (quality: string, files: string[]) =>
+      files.map((file) => `/api/img/page/${chapterId}/${quality}/${file}`);
 
-    const { baseUrl, chapter } = response.data;
-    const hash = chapter.hash;
-
-    // Map data and dataSaver arrays to full URLs
-    const data = chapter.data.map(
-      (filename: string) => `${baseUrl}/data/${hash}/${filename}`
-    );
-    const dataSaver = chapter.dataSaver.map(
-      (filename: string) => `${baseUrl}/data-saver/${hash}/${filename}`
-    );
-
-    // Return the full response but with updated URLs
-    return NextResponse.json({
-      ...response.data,
-      chapter: {
-        ...chapter,
-        data,
-        dataSaver,
-      },
-    });
-  } catch (error: any) {
-    console.error(
-      'Error fetching chapter pages:',
-      error.response?.data || error.message || error
-    );
-    return NextResponse.json(
+    return cachedJson(
       {
-        error: 'Failed to fetch chapter pages',
-        details: error.response?.data || error.message,
+        result: 'ok',
+        chapter: {
+          hash: chapter.hash,
+          data: pageUrls('data', chapter.data),
+          dataSaver: pageUrls('data-saver', chapter.dataSaver),
+        },
       },
-      { status: 500 }
+      3600
     );
+  } catch (error) {
+    return errorJson('Failed to fetch chapter pages', error);
   }
 }

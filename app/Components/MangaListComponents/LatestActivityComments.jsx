@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
     RefreshCw,
     MessageCircle,
@@ -19,10 +19,12 @@ import {
 } from "lucide-react";
 import LatestActivityCommentsSkeleton from "../Skeletons/MangaList/LatestActivityCommentsSkeleton";
 import { useTheme } from "../../providers/ThemeContext";
+import { setItemWithRoom } from "../../util/MangaList/cache";
 
 const CACHE_KEY = "mangadex_latest_comments";
 const LAST_FETCH_TIMESTAMP_KEY = "mangadx_latest_comments_last_fetch";
 const CACHE_DURATION_MS = 30 * 60 * 1000;
+const RETRY_AFTER_FAILURE_MS = 10 * 60 * 1000;
 
 const LatestComments = () => {
     const { theme } = useTheme();
@@ -31,7 +33,10 @@ const LatestComments = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [lastUpdatedDisplay, setLastUpdatedDisplay] = useState(null);
-    const [lastFetchTimestamp, setLastFetchTimestamp] = useState(null);
+    // Refs, not state: changing these must not re-create fetchComments and start another fetch.
+    const lastFetchRef = useRef(0);
+    const nextAttemptRef = useRef(0);
+    const isFetchingRef = useRef(false);
     const [isDragging, setIsDragging] = useState(false);
     const [startX, setStartX] = useState(0);
     const [scrollLeft, setScrollLeft] = useState(0);
@@ -40,11 +45,12 @@ const LatestComments = () => {
 
     const fetchComments = useCallback(
         async (force = false) => {
+            if (isFetchingRef.current) return;
             setLoading(true);
             setError(null);
 
             const now = Date.now();
-            const cachedTimestamp = lastFetchTimestamp ?? 0;
+            const cachedTimestamp = lastFetchRef.current;
 
             if (!force && now - cachedTimestamp < CACHE_DURATION_MS) {
                 try {
@@ -60,6 +66,7 @@ const LatestComments = () => {
                 }
             }
 
+            isFetchingRef.current = true;
             try {
                 const response = await fetch("/api/comments/latestActivity");
                 const data = await response.json();
@@ -73,14 +80,16 @@ const LatestComments = () => {
 
                 const newTimestamp = Date.now();
                 setLastUpdatedDisplay(new Date(newTimestamp).toLocaleTimeString());
-                setLastFetchTimestamp(newTimestamp);
+                lastFetchRef.current = newTimestamp;
+                nextAttemptRef.current = newTimestamp + CACHE_DURATION_MS;
 
-                localStorage.setItem(
+                setItemWithRoom(
                     CACHE_KEY,
                     JSON.stringify({ data: fetchedComments, timestamp: newTimestamp })
                 );
-                localStorage.setItem(LAST_FETCH_TIMESTAMP_KEY, newTimestamp.toString());
+                setItemWithRoom(LAST_FETCH_TIMESTAMP_KEY, newTimestamp.toString());
             } catch (err) {
+                nextAttemptRef.current = Math.max(nextAttemptRef.current, Date.now() + RETRY_AFTER_FAILURE_MS);
                 setError(err.message);
                 console.error("Error fetching comments:", err);
 
@@ -98,10 +107,11 @@ const LatestComments = () => {
                     console.error("Error loading fallback cache:", e);
                 }
             } finally {
+                isFetchingRef.current = false;
                 setLoading(false);
             }
         },
-        [lastFetchTimestamp]
+        []
     );
 
     useEffect(() => {
@@ -116,7 +126,8 @@ const LatestComments = () => {
                 const parsedData = JSON.parse(cachedData);
                 setComments(parsedData.data ?? []);
                 setLastUpdatedDisplay(new Date(cachedTimestamp).toLocaleTimeString());
-                setLastFetchTimestamp(cachedTimestamp);
+                lastFetchRef.current = cachedTimestamp;
+                nextAttemptRef.current = cachedTimestamp + CACHE_DURATION_MS;
                 setLoading(false);
             } catch {
                 fetchComments();
@@ -128,15 +139,7 @@ const LatestComments = () => {
 
     useEffect(() => {
         const interval = setInterval(() => {
-            const now = Date.now();
-            const cachedTimestampStr = localStorage.getItem(LAST_FETCH_TIMESTAMP_KEY);
-            const cachedTimestamp = cachedTimestampStr
-                ? parseInt(cachedTimestampStr, 10)
-                : 0;
-
-            if (now - cachedTimestamp >= CACHE_DURATION_MS) {
-                fetchComments();
-            }
+            if (!document.hidden && Date.now() >= nextAttemptRef.current) fetchComments();
         }, 60 * 1000);
 
         return () => clearInterval(interval);
@@ -383,6 +386,7 @@ const LatestComments = () => {
                                                     <img
                                                         width={50}
                                                         height={50}
+                                                        loading="lazy"
                                                         src={`/api/proxy/avatar?url=${encodeURIComponent(comment.avatarUrl)}&username=${encodeURIComponent(comment.username)}`}
                                                         alt={`${comment.username}'s avatar`}
                                                         className={`relative min-w-12 w-12 h-12 rounded-full border-2 ${isDark ? "border-purple-500/30 group-hover:border-purple-400/60" : "border-purple-400/30 group-hover:border-purple-600/60"} transition-all duration-0 object-cover shadow-lg`}

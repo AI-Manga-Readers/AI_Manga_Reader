@@ -1,8 +1,8 @@
 import React, { memo, lazy } from "react";
-import Image from "next/image";
+import Image from "@/app/Components/MangaImage";
 import { Heart, MessageSquareText, Star } from "lucide-react";
 import useInView from "@/app/hooks/useInView";
-import Link from "next/link";
+import Link from "@/app/Components/IntentLink";
 
 const StableFlag = memo(lazy(() => import("../../StableFlag")));
 
@@ -36,7 +36,6 @@ function SearchMangaList({
   return (
     <Link
       href={`/manga/${manga?.id}/chapters`}
-      prefetch={true}
       ref={ref}
       className={`overflow-x-hidden border transition-opacity duration-500 rounded-lg p-2 cursor-pointer hover:shadow-lg transform
     ${inView
@@ -95,7 +94,7 @@ function SearchMangaList({
                 <div className={`flex md:hidden items-center gap-4 text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
                   <div className="flex items-center gap-1">
                     <Star className="w-4 h-4" />
-                    <span>{manga.rating?.rating.bayesian.toFixed(2)}</span>
+                    <span>{manga.rating?.rating?.bayesian?.toFixed(2) ?? 'N/A'}</span>
                   </div>
                   <div className="flex items-center gap-1">
                     <Heart className="w-3 h-3 sm:w-4 sm:h-4" />
@@ -125,7 +124,7 @@ function SearchMangaList({
             <div className={`md:flex hidden items-center gap-4 text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
               <div className="flex items-center gap-1">
                 <Star className="w-4 h-4" />
-                <span>{manga.rating?.rating.bayesian.toFixed(2)}</span>
+                <span>{manga.rating?.rating?.bayesian?.toFixed(2) ?? 'N/A'}</span>
               </div>
               <div className="flex items-center gap-1">
                 <Heart className="w-3 h-3 sm:w-4 sm:h-4" />

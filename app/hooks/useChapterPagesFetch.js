@@ -3,18 +3,13 @@ import { useQuery } from '@tanstack/react-query';
 import { getFromStorage, saveToStorage } from '../util/MangaList/cache';
 
 export const fetchChapterpages = async (chapterId) => {
-  const cacheKey = `chapter_${chapterId}`;
+  const cacheKey = `chapter_pages_${chapterId}`;
   const cachedData = getFromStorage(cacheKey);
   if (cachedData) {
-    console.log(`Cache hit for pages of chapter ${chapterId}`);
     return cachedData;
   }
 
-  console.log(`Fetching fresh chapter pages for chapter ${chapterId}`);
-  const response = await fetch(`/api/manga/chapter/${chapterId}/pages`, {
-    next: { revalidate: 3600 },
-    cache: 'force-cache',
-  });
+  const response = await fetch(`/api/manga/chapter/${chapterId}/pages`);
 
   if (!response.ok) throw new Error(`Failed to fetch pages for chapter ${chapterId}`);
 

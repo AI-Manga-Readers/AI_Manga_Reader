@@ -1,13 +1,12 @@
-import { MetadataRoute } from "next";
+import type { MetadataRoute } from 'next';
+import { SITE_URL } from './lib/seo';
 
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
-      {
-        userAgent: "*",
-        allow: "/",
-      },
+      // Covers are the one part of /api that search engines need, for image results and previews.
+      { userAgent: '*', allow: ['/', '/api/img/covers/'], disallow: '/api/' },
     ],
-    sitemap: `https://aimangareader-production.up.railway.app/sitemap.xml`,
+    sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }

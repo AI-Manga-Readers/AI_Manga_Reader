@@ -1,107 +1,54 @@
 // app/manga-list/page.jsx
 import React from 'react';
+import { preload } from 'react-dom';
 import MangaListClient from './MangaListClient';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
-import { headers } from 'next/headers';
-import { TYPE_TTL_SECONDS } from '../../util/MangaList/cache';
+import { getMangaList } from '../../lib/mangadex/manga';
+import { proxiedImage } from '../../util/imageUrl';
+import { pageMetadata } from '../../lib/seo';
 
-export const metadata = {
-  title: 'Manga List - Discover Latest Manga | AI Manga Reader',
+export const metadata = pageMetadata({
+  title: 'Manga List - Latest and Top Rated Manga',
   description: 'Browse the latest manga releases, top-rated series, and fan favorites. Read manga with OCR translation and TTS.',
-  openGraph: {
-    title: 'Manga List - AI Manga Reader',
-    description: 'Browse latest manga, manhwa and manhua with AI-powered features',
-    url: 'https://ai-mangareader.vercel.app/manga-list',
-  },
-};
+});
 
-async function fetchMangaType(type, page) {
-  const headersList = await headers();
-  const proto = headersList.get('x-forwarded-proto') || 'https';
-  const host = headersList.get('host') || 'localhost:3000';
-  const baseUrl = `${proto}://${host}`;
+// Built once and shared by every visitor for 30 minutes, then refreshed in the background.
+export const revalidate = 1800;
 
-  const ttlSeconds = TYPE_TTL_SECONDS[type] ?? TYPE_TTL_SECONDS.default;
-
-  try {
-    const res = await fetch(`${baseUrl}/api/manga/${type}?page=${page}`, {
-      next: { revalidate: ttlSeconds },
-      // Add cache headers
-      headers: {
-        'Cache-Control': `public, max-age=${ttlSeconds}`,
-      },
-    });
-
-    if (!res.ok) {
-      console.warn(`Failed to prefetch ${type}:`, res.status);
-      return null; // Return null instead of error object
-    }
-
-    return res.json();
-  } catch (error) {
-    console.error(`Error prefetching ${type}:`, error);
-    return null;
-  }
-}
-
-async function prefetchData() {
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: {
-        // Match the staleTime with TTL for consistency
-        staleTime: 30 * 60 * 1000, // 30 minutes default
-        gcTime: 60 * 60 * 1000, // 1 hour
-        retry: 1,
-        refetchOnMount: false,
-        refetchOnWindowFocus: false,
-        refetchOnReconnect: false,
-      },
-    },
-  });
-
-  // Prefetch critical above-fold data
-  const criticalPrefetches = [
-    queryClient.prefetchQuery({
-      queryKey: ['manga', 'random', 1],
-      queryFn: () => fetchMangaType('random', 1),
-      staleTime: TYPE_TTL_SECONDS.random * 1000,
-    }),
-    queryClient.prefetchQuery({
-      queryKey: ['manga', 'latest', 1],
-      queryFn: () => fetchMangaType('latest', 1),
-      staleTime: TYPE_TTL_SECONDS.latest * 1000,
-    }),
-    queryClient.prefetchQuery({
-      queryKey: ['manga', 'latestArrivals', 1],
-      queryFn: () => fetchMangaType('latestArrivals', 1),
-      staleTime: TYPE_TTL_SECONDS.latestArrivals * 1000,
-    }),
-  ];
-
-  await Promise.allSettled(criticalPrefetches);
-
-  // Start below-fold prefetch (non-blocking)
-  Promise.allSettled([
-    queryClient.prefetchQuery({
-      queryKey: ['manga', 'rating', 1],
-      queryFn: () => fetchMangaType('rating', 1),
-      staleTime: TYPE_TTL_SECONDS.rating * 1000,
-    }),
-    queryClient.prefetchQuery({
-      queryKey: ['manga', 'favourite', 1],
-      queryFn: () => fetchMangaType('favourite', 1),
-      staleTime: TYPE_TTL_SECONDS.favourite * 1000,
-    }),
-  ]).catch(() => {});
-
-  return dehydrate(queryClient);
-}
+const SECTIONS = ['random', 'latest', 'latestArrivals', 'rating', 'favourite'];
 
 export default async function MangaListPage() {
-  const dehydratedState = await prefetchData();
+  const queryClient = new QueryClient();
+
+  // During a build, a section that fails is left out and the browser requests it instead.
+  await Promise.all(
+    SECTIONS.map((type) =>
+      queryClient.prefetchQuery({
+        queryKey: ['manga', type, 1],
+        queryFn: () => getMangaList(type),
+        retry: 1,
+      })
+    )
+  );
+
+  // If MangaDex is down during a refresh, fail it: Next.js then keeps serving the last good
+  // page and tries again. Only a build has no earlier page to fall back to.
+  const isBuild = process.env.NEXT_PHASE === 'phase-production-build';
+  if (process.env.NODE_ENV === 'production' && !isBuild) {
+    const missing = SECTIONS.filter((type) => !queryClient.getQueryData(['manga', type, 1]));
+    if (missing.length) throw new Error(`Manga list not refreshed, missing: ${missing.join(', ')}`);
+  }
+
+  // The featured cover and the first row. When this page is prefetched they come along, so
+  // they are usually there before the click.
+  const coversOf = (type, count) =>
+    (queryClient.getQueryData(['manga', type, 1])?.data ?? []).slice(0, count).map((manga) => manga.coverImageUrl);
+  [...coversOf('random', 1), ...coversOf('latest', 4)]
+    .filter(Boolean)
+    .forEach((url) => preload(proxiedImage(url), { as: 'image', fetchPriority: 'high' }));
 
   return (
-    <HydrationBoundary state={dehydratedState}>
+    <HydrationBoundary state={dehydrate(queryClient)}>
       <MangaListClient />
     </HydrationBoundary>
   );
