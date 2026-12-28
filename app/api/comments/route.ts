@@ -1,33 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import * as cheerio from 'cheerio';
 import { NextRequest, NextResponse } from 'next/server';
-import puppeteer from 'puppeteer-core';
+import { getForumPage } from '../../lib/forum';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
-
-// Initialize browser with @sparticuz/chromium
-async function getBrowser() {
-    const isVercel = process.env.VERCEL === '1';
-    
-    if (isVercel) {
-        // Vercel/AWS Lambda
-        const chromium = await import('@sparticuz/chromium');
-        return puppeteer.launch({
-            args: chromium.default.args,
-            executablePath: await chromium.default.executablePath(),
-            headless: true,
-        });
-    } else {
-        // Render/Railway/Local
-        const puppeteerRegular = await import('puppeteer');
-        return puppeteerRegular.default.launch({
-            headless: true,
-            args: ['--no-sandbox', '--disable-setuid-sandbox'],
-        });
-    }
-}
-
 
 export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
@@ -51,60 +28,11 @@ export async function GET(req: NextRequest) {
     const maxComments = 20;
     const maxRetries = 2;
 
-    let browser;
-    let page;
     let attempt = 0;
 
     while (attempt < maxRetries) {
         try {
-            browser = await getBrowser();
-            page = await browser.newPage();
-
-            await page.setUserAgent(
-                'Mozilla/5.0 (Linux; Android 6.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.7258.154 Mobile Safari/537.36'
-            );
-            await page.setExtraHTTPHeaders({
-                accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
-                'accept-encoding': 'gzip, deflate, br, zstd',
-                'accept-language': 'en-GB,en-US;q=0.9,en;q=0.8',
-                'cache-control': 'max-age=0',
-                dnt: '1',
-                'if-modified-since': 'Sun, 01 Jun 2025 10:23:30 GMT',
-                priority: 'u=0, i',
-                referer: 'https://forums.mangadex.org/',
-                'sec-ch-ua': '"Chromium";v="136", "Google Chrome";v="136", "Not.A/Brand";v="99"',
-                'sec-ch-ua-mobile': '?1',
-                'sec-ch-ua-platform': '"Android"',
-                'sec-fetch-dest': 'document',
-                'sec-fetch-mode': 'navigate',
-                'sec-fetch-site': 'same-origin',
-                'upgrade-insecure-requests': '1',
-            });
-
-            await page.setRequestInterception(true);
-            page.on('request', (request: any) => {
-                const resourceType = request.resourceType();
-                if (['image', 'stylesheet', 'font', 'media', 'script', 'xhr', 'fetch'].includes(resourceType)) {
-                    request.abort();
-                } else {
-                    request.continue();
-                }
-            });
-
-            const response = await page.goto(forumUrl, {
-                waitUntil: 'domcontentloaded',
-                timeout: 15000,
-            });
-
-            if (!response || response.status() !== 200) {
-                throw new Error(`Failed to load page: ${response ? response.status() : 'No response'}`);
-            }
-
-            await page.waitForSelector('article.message.message--post', { timeout: 5000 }).catch(() => {
-                console.warn('Selector not found, proceeding with available content');
-            });
-
-            const htmlContent = await page.content();
+            const htmlContent = await getForumPage(forumUrl);
             const $ = cheerio.load(htmlContent);
             const comments = [];
 
@@ -182,10 +110,6 @@ export async function GET(req: NextRequest) {
                 );
             }
             await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
-        } finally {
-            // Closes its pages too. Leaving it open leaked a whole Chromium per request.
-            await browser?.close().catch(() => undefined);
-            browser = undefined;
         }
     }
 

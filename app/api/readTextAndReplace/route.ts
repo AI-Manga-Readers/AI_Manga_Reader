@@ -304,6 +304,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       // Pass language to OCR
       const ocrResult = await runExclusively(() => ocrInstance.readText(imagePath, language));
       const ocrDuration = Date.now() - ocrStart;
+      // Otherwise a broken engine looks like a page without text
+      if (ocrResult.status === "error") throw new Error(ocrResult.message);
 
       console.log(`✅ OCR completed in ${ocrDuration}ms`);
       console.log(`📊 OCR Results: ${ocrResult.data?.length || 0} text lines, ${ocrResult.paragraphs?.length || 0} paragraphs`);

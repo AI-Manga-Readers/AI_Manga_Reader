@@ -15,6 +15,14 @@ const nextConfig: NextConfig = {
   transpilePackages: [
     'onnxruntime-web'
   ],
+  // The OCR engine loads these by path, so Next.js does not notice that it needs them and
+  // Vercel would leave them out.
+  outputFileTracingIncludes: {
+    '/api/readTextAndReplace': [
+      './node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs',
+      './node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm',
+    ],
+  },
   turbopack: {},
   experimental: {
     optimizeCss: true,

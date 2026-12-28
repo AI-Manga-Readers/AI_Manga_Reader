@@ -1,68 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import * as cheerio from 'cheerio';
 import { NextResponse } from 'next/server';
-import puppeteer from 'puppeteer-core';
+import { getForumPage } from '../../../lib/forum';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
-
-async function createBrowser() {
-    const isVercel = process.env.VERCEL === '1';
-    
-    if (isVercel) {
-        // Vercel/AWS Lambda
-        const chromium = await import('@sparticuz/chromium');
-        return puppeteer.launch({
-            args: chromium.default.args,
-            executablePath: await chromium.default.executablePath(),
-            headless: true,
-        });
-    } else {
-        // Render/Railway/Local
-        const puppeteerRegular = await import('puppeteer');
-        return puppeteerRegular.default.launch({
-            headless: true,
-            args: ['--no-sandbox', '--disable-setuid-sandbox'],
-        });
-    }
-}
-
-async function setupPage(browser: any) {
-    const page = await browser.newPage();
-    
-    page.setDefaultTimeout(10000);
-    page.setDefaultNavigationTimeout(15000);
-
-    await page.setViewport({ width: 1280, height: 720 });
-
-    await page.setUserAgent(
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
-    );
-
-    await page.setExtraHTTPHeaders({
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
-        'Accept-Language': 'en-US,en;q=0.9',
-        'Accept-Encoding': 'gzip, deflate, br',
-        'Cache-Control': 'no-cache',
-    });
-
-    await page.setRequestInterception(true);
-    page.on('request', (request: any) => {
-        const resourceType = request.resourceType();
-        const url = request.url();
-        
-        if (['image', 'stylesheet', 'font', 'media', 'script', 'xhr', 'fetch'].includes(resourceType) ||
-            url.includes('analytics') || 
-            url.includes('tracking') ||
-            url.includes('ads')) {
-            request.abort();
-        } else {
-            request.continue();
-        }
-    });
-
-    return page;
-}
 
 export async function GET() {
     const forumUrl = 'https://forums.mangadex.org/whats-new/latest-activity';
@@ -70,50 +12,11 @@ export async function GET() {
     const maxRetries = 3;
     const baseDelay = 500;
 
-    let browser: any = null;
-    let page: any = null;
-
-    const cleanup = async () => {
-        try {
-            if (page && !page.isClosed()) await page.close();
-        } catch (e: any) {
-            console.warn('Error closing page:', e.message);
-        }
-        
-        try {
-            if (browser) await browser.close();
-        } catch (e: any) {
-            console.warn('Error closing browser:', e.message);
-        }
-    };
-
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
         try {
             console.log(`Attempt ${attempt}/${maxRetries}`);
             
-            browser = await createBrowser();
-            page = await setupPage(browser);
-
-            const response = await page.goto(forumUrl, {
-                waitUntil: 'domcontentloaded',
-                timeout: 12000,
-            });
-
-            if (!response || response.status() !== 200) {
-                throw new Error(`HTTP ${response?.status() ?? 'No response'}`);
-            }
-
-            try {
-                await page.waitForSelector('.block-row.block-row--separated', { 
-                    timeout: 3000,
-                    visible: true 
-                });
-            } catch  {
-                const hasContent = await page.$('.block-row');
-                if (!hasContent) throw new Error('No forum content found');
-            }
-
-            const htmlContent = await page.content();
+            const htmlContent = await getForumPage(forumUrl);
             const $ = cheerio.load(htmlContent);
             const comments = [];
 
@@ -163,8 +66,6 @@ export async function GET() {
                 });
             }
 
-            await cleanup();
-
             if (comments.length === 0) {
                 throw new Error('No valid comments found');
             }
@@ -178,8 +79,6 @@ export async function GET() {
 
         } catch (error: any) {
             console.error(`Attempt ${attempt} failed:`, error.message);
-            await cleanup();
-
             if (attempt === maxRetries) {
                 return NextResponse.json(
                     {

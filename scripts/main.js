@@ -140,18 +140,20 @@ class ModelBase {
     this.options = options;
   }
   async runModel({ modelData, onnxOptions = {} }) {
-    const input = new Tensor('float32', Float32Array.from(modelData.data), [1, 3, modelData.height, modelData.width]);
+    const input = new Tensor('float32', modelData.data, [1, 3, modelData.height, modelData.width]);
     const outputs = await this.#model.run({ [this.#model.inputNames[0]]: input }, onnxOptions);
     return outputs[this.#model.outputNames[0]];
   }
   imageToInput(image, { mean = [0, 0, 0], std = [1, 1, 1] } = {}) {
-    const R = [], G = [], B = [];
-    for (let i = 0; i < image.data.length; i += 4) {
-      R.push((image.data[i] / 255 - mean[0]) / std[0]);
-      G.push((image.data[i + 1] / 255 - mean[1]) / std[1]);
-      B.push((image.data[i + 2] / 255 - mean[2]) / std[2]);
+    // Written straight into one array (blue, green, red planes) to keep memory low
+    const pixels = image.data.length / 4;
+    const data = new Float32Array(pixels * 3);
+    for (let i = 0, p = 0; p < pixels; i += 4, p++) {
+      data[p] = (image.data[i + 2] / 255 - mean[2]) / std[2];
+      data[pixels + p] = (image.data[i + 1] / 255 - mean[1]) / std[1];
+      data[pixels * 2 + p] = (image.data[i] / 255 - mean[0]) / std[0];
     }
-    return { data: [...B, ...G, ...R], width: image.width, height: image.height };
+    return { data, width: image.width, height: image.height };
   }
 }
 

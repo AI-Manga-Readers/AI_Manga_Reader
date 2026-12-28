@@ -71,6 +71,8 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 ENV NODE_OPTIONS="--max-old-space-size=312"
+# Fewer memory pools on Linux, so text recognition fits in a 512 MB server
+ENV MALLOC_ARENA_MAX=2
 
 # Copy prod node_modules (from deps for leanness)
 COPY --from=deps /app/node_modules ./node_modules
